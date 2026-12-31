@@ -17,7 +17,7 @@ AGENT_ROOT = Path(__file__).resolve().parents[1]
 if str(AGENT_ROOT) not in sys.path:
     sys.path.insert(0, str(AGENT_ROOT))
 
-from gvh.campaign import CampaignConfig, GvhCampaign, import_vek280_host
+from gvh.campaign import CampaignConfig, GvhCampaign, import_vek280_host, refresh_seed_system_prompt
 from gvh.compiler import (
     ASM_PREAMBLE_LINE_COUNT,
     GccRiscvAsmCompiler,
@@ -31,6 +31,7 @@ from gvh.evolver import (
     EvolverConfig,
     HarnessEvolver,
     LivingHarness,
+    apply_function_patch,
     extract_python_source,
     make_static_dryrun_evaluator,
 )
@@ -38,7 +39,7 @@ from gvh.harness_seed import SEED_HARNESS_SOURCE
 from gvh.llm_client import LLMClientError, LLMConfig, MockLLMClient, OpenAICompatibleClient
 from gvh.rtl_slicer import RtlSlicer
 from gvh.tracer import FunctionTracer, audit_harness_source
-from gvh.types import OracleVerdict, Stimulus
+from gvh.types import EvalRecord, OracleVerdict, Stimulus
 from tests.sim_target import SimulatedIbexTarget
 
 
@@ -1002,6 +1003,541 @@ class TestIntegrationWithFrozenVek280NativeJtag(unittest.TestCase):
             summary = campaign.run()
             self.assertEqual(summary["rounds_completed"], 2)
             self.assertTrue(any(r.generator_name == "epsilon_bare_probe" for r in campaign.records))
+
+    def test_tracer_allows_re_compile_but_blocks_builtin_compile(self) -> None:
+        good_src = SEED_HARNESS_SOURCE + "\ndef _helper_regex(text: str) -> bool:\n    pat = re.compile(r'OBS_MAGIC')\n    return bool(pat.search(text))\n"
+        rep_good = audit_harness_source(SEED_HARNESS_SOURCE, good_src)
+        self.assertTrue(rep_good.ok, rep_good.errors)
+
+        bad_src = SEED_HARNESS_SOURCE + "\ndef _helper_bad() -> object:\n    return compile('1+1', '<x>', 'eval')\n"
+        rep_bad = audit_harness_source(SEED_HARNESS_SOURCE, bad_src)
+        self.assertFalse(rep_bad.ok)
+        self.assertTrue(any("compile" in e for e in rep_bad.errors))
+
+    def test_frontier_rotates_stalled_focus_points_and_tracks_unused_controls(self) -> None:
+        slicer = RtlSlicer.from_paths(BITMAP_MAP_PATH, pcov_build_dir=AGENT_ROOT / "data")
+        empty_bm = bytes((slicer.total_points + 7) // 8)
+        f1 = slicer.build_frontier(empty_bm, round_index=1)
+        self.assertIn("irq_fast_enable", f1.unused_controls)
+        self.assertIn("instr_err_enable", f1.unused_controls)
+        bits_r1 = [p.bit_index for p in f1.focus_points[:6]]
+
+        attempts = {b: 3 for b in bits_r1}
+        ctrl_counts = {"irq_fast_enable": 2, "data_wait_cycles": 1}
+        f2 = slicer.build_frontier(
+            empty_bm,
+            round_index=2,
+            bit_attempt_counts=attempts,
+            control_usage_counts=ctrl_counts,
+        )
+        bits_r2 = [p.bit_index for p in f2.focus_points[:6]]
+        self.assertNotEqual(bits_r1, bits_r2, "Stalled focus points must rotate to fresh uncovered bits")
+        self.assertNotIn("irq_fast_enable", f2.unused_controls)
+        self.assertIn("instr_err_enable", f2.unused_controls)
+        self.assertEqual(f2.to_prompt_summary()["control_usage_counts"]["irq_fast_enable"], 2)
+
+    def test_rtl_slicer_targets_innermost_decision_line_and_bounds_excerpt(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            rtl_dir = Path(tmp)
+            # Create synthetic ibex_decoder.sv with distinct outer (line 246) and inner (line 285) markers
+            lines = [f"// line {i}" for i in range(1, 320)]
+            lines[245] = "always_comb begin // OUTER_GUARD_246"
+            lines[284] = "  if (opcode_inner_285) branch_hit = 1'b1; // INNER_LEAF_285"
+            (rtl_dir / "ibex_decoder.sv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+            slicer = RtlSlicer.from_paths(BITMAP_MAP_PATH, pcov_build_dir=AGENT_ROOT / "data", rtl_source_dirs=[rtl_dir])
+            pt = slicer.get_point(130, include_excerpt=True)
+            self.assertIsNotNone(pt)
+            assert pt is not None
+            self.assertIn("INNER_LEAF_285", pt.rtl_excerpt)
+            self.assertLessEqual(len(pt.rtl_excerpt), 1100)
+
+    def test_campaign_tracks_control_usage_and_rotates_focus(self) -> None:
+        slicer = RtlSlicer.from_paths(BITMAP_MAP_PATH, pcov_build_dir=AGENT_ROOT / "data")
+        target = SimulatedIbexTarget(slicer)
+        compiler = SimulatedAsmCompiler()
+        mock_llm = MockLLMClient(
+            lambda _m, _r: json.dumps(
+                {
+                    "tag": "ctrl_probe",
+                    "controls": {"irq_timer_enable": 1, "event_cycle": 24, "event_length": 4},
+                    "asm": "OBS_MAGIC\naddi a0, zero, 7\nOBS_PUT a0, 1\n",
+                }
+            )
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = CampaignConfig(
+                max_rounds=2,
+                stimuli_per_round=1,
+                epsilon_bare_probe=0.0,
+                evolver=EvolverConfig(distill_min_new_points=999, stall_trigger_threshold=999),
+            )
+            campaign = GvhCampaign(
+                out_dir=Path(tmp) / "ctrl_run",
+                runner=target,
+                compiler=compiler,
+                slicer=slicer,
+                llm=mock_llm,
+                config=cfg,
+            )
+            summary = campaign.run()
+            self.assertEqual(summary["control_usage_counts"]["irq_timer_enable"], 2)
+            self.assertNotIn("irq_timer_enable", summary["unused_controls"])
+            self.assertIn("data_err_enable", summary["unused_controls"])
+
+    def test_warm_start_with_evolved_harness_skips_cold_start(self) -> None:
+        slicer = RtlSlicer.from_paths(BITMAP_MAP_PATH, pcov_build_dir=AGENT_ROOT / "data")
+        target = SimulatedIbexTarget(slicer)
+        compiler = SimulatedAsmCompiler()
+        mock_llm = MockLLMClient(
+            lambda _m, _r: json.dumps({"tag": "unused", "controls": {}, "asm": "OBS_MAGIC\nnop\n"})
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = CampaignConfig(
+                max_rounds=2,
+                stimuli_per_round=4,
+                epsilon_bare_probe=0.0,
+                evolver=EvolverConfig(distill_min_new_points=999, stall_trigger_threshold=999),
+            )
+            campaign = GvhCampaign(
+                out_dir=Path(tmp) / "warm_run",
+                runner=target,
+                compiler=compiler,
+                slicer=slicer,
+                llm=mock_llm,
+                config=cfg,
+                initial_harness_source=EVOLVED_H2_DISTILLED_IRQ_SWEEP,
+            )
+            summary = campaign.run()
+            self.assertEqual(summary["rounds_completed"], 2)
+            self.assertGreater(summary["zero_llm_stimuli"], 0)
+            self.assertEqual(summary["llm_usage"]["calls"], 0)
+
+    def test_static_dryrun_rewards_unused_control_activation_over_flat_20_cap(self) -> None:
+        slicer = RtlSlicer.from_paths(BITMAP_MAP_PATH, pcov_build_dir=AGENT_ROOT / "data")
+        frontier = slicer.build_frontier(bytes((slicer.total_points + 7) // 8), round_index=8)
+        compiler = SimulatedAsmCompiler()
+        evaluator = make_static_dryrun_evaluator(
+            compiler,
+            GvhCampaign._default_control_validator,
+            None,
+            budget=4,
+        )
+        plain_src = '''
+from gvh.types import CoverageFrontier, Stimulus
+def gen_plain():
+    return [Stimulus(asm_code="OBS_MAGIC\\naddi a0, zero, 1\\n", controls={}, tag=f"p_{i}", generator_name="gen_plain", used_llm=False) for i in range(4)]
+def propose_stimuli(frontier, history, budget, llm, tools):
+    return gen_plain()[:budget]
+'''
+        irq_src = '''
+from gvh.types import CoverageFrontier, Stimulus
+def gen_plain():
+    return [Stimulus(asm_code="OBS_MAGIC\\naddi a0, zero, 1\\n", controls={}, tag=f"p_{i}", generator_name="gen_plain", used_llm=False) for i in range(2)]
+def gen_irq_control_sweep():
+    return [
+        Stimulus(asm_code="OBS_MAGIC\\naddi a0, zero, 1\\n", controls={"irq_timer_enable": 1, "event_cycle": 24, "event_length": 4}, tag="irq_0", generator_name="gen_irq_control_sweep", target_module="ibex_controller", used_llm=False),
+        Stimulus(asm_code="OBS_MAGIC\\naddi a0, zero, 2\\n", controls={"data_err_enable": 1, "event_cycle": 24, "event_length": 4}, tag="derr_0", generator_name="gen_irq_control_sweep", target_module="ibex_load_store_unit", used_llm=False),
+    ]
+def propose_stimuli(frontier, history, budget, llm, tools):
+    return (gen_irq_control_sweep() + gen_plain())[:budget]
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            hp = LivingHarness(Path(tmp) / "hp", initial_source=plain_src)
+            hi = LivingHarness(Path(tmp) / "hi", initial_source=irq_src)
+            assert hp._module is not None and hi._module is not None
+            mp = evaluator(hp._module, hp.active_path, frontier, [], ())
+            mi = evaluator(hi._module, hi.active_path, frontier, [], ())
+            self.assertGreater(mi.score, mp.score)
+            self.assertIn("irq_timer_enable", mi.details["activated_unused_ctrls"])
+
+    def test_code_melting_deletion_not_penalized_by_function_count(self) -> None:
+        slicer = RtlSlicer.from_paths(BITMAP_MAP_PATH, pcov_build_dir=AGENT_ROOT / "data")
+        frontier = slicer.build_frontier(
+            bytes((slicer.total_points + 7) // 8),
+            round_index=10,
+            recent_tags=("dead_0",),
+        )
+        compiler = SimulatedAsmCompiler()
+        evaluator = make_static_dryrun_evaluator(
+            compiler,
+            GvhCampaign._default_control_validator,
+            None,
+            budget=2,
+        )
+        with_dead_src = '''
+from gvh.types import CoverageFrontier, Stimulus
+def gen_active():
+    return [Stimulus(asm_code="OBS_MAGIC\\naddi a0, zero, 1\\n", controls={}, tag="act_0", generator_name="gen_active", used_llm=False)]
+def gen_dead():
+    return [Stimulus(asm_code="OBS_MAGIC\\naddi a0, zero, 2\\n", controls={}, tag="dead_0", generator_name="gen_dead", used_llm=False)]
+def propose_stimuli(frontier, history, budget, llm, tools):
+    seen = set(frontier.recent_tags)
+    return [s for s in (gen_active() + gen_dead()) if s.tag not in seen][:budget]
+'''
+        melted_src = '''
+from gvh.types import CoverageFrontier, Stimulus
+def gen_active():
+    return [Stimulus(asm_code="OBS_MAGIC\\naddi a0, zero, 1\\n", controls={}, tag="act_0", generator_name="gen_active", used_llm=False)]
+def propose_stimuli(frontier, history, budget, llm, tools):
+    seen = set(frontier.recent_tags)
+    return [s for s in gen_active() if s.tag not in seen][:budget]
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            h_old = LivingHarness(Path(tmp) / "old", initial_source=with_dead_src)
+            h_new = LivingHarness(Path(tmp) / "new", initial_source=melted_src)
+            assert h_old._module is not None and h_new._module is not None
+            m_old = evaluator(h_old._module, h_old.active_path, frontier, [], ())
+            m_new = evaluator(h_new._module, h_new.active_path, frontier, [], ())
+            self.assertEqual(m_new.score, m_old.score)
+
+    def test_incremental_function_patch_add_replace_and_delete(self) -> None:
+        base_src = SEED_HARNESS_SOURCE + '''
+def gen_obsolete() -> list[Stimulus]:
+    return []
+'''
+        patch_reply = '''# PATCH_MODE
+# DELETE_FUNCTIONS: gen_obsolete
+
+def gen_fresh_csr() -> list[Stimulus]:
+    return [
+        Stimulus(
+            asm_code="OBS_MAGIC\\ncsrr a0, mvendorid\\nOBS_PUT a0, 1\\n",
+            controls={},
+            tag="csr_mvendorid_0",
+            generator_name="gen_fresh_csr",
+            target_module="ibex_cs_registers",
+            used_llm=False,
+        )
+    ]
+
+def propose_stimuli(
+    frontier: CoverageFrontier,
+    history: list[dict[str, Any]],
+    budget: int,
+    llm: Any,
+    tools: Any,
+) -> list[Stimulus]:
+    del tools
+    if budget <= 0:
+        return []
+    seen = {h.get("tag") for h in history} | set(frontier.recent_tags)
+    out = [s for s in gen_fresh_csr() if s.tag not in seen][:budget]
+    if len(out) < budget:
+        out.append(llm_propose_asm(frontier, history, llm))
+    return out
+'''
+        merged = apply_function_patch(base_src, patch_reply)
+        self.assertNotIn("def gen_obsolete(", merged)
+        self.assertIn("def gen_fresh_csr(", merged)
+        self.assertIn("def parse_llm_stimulus(", merged)
+        self.assertIn("def llm_propose_asm(", merged)
+        self.assertLess(merged.index("def gen_fresh_csr("), merged.index("def propose_stimuli("))
+        audit = audit_harness_source(base_src, merged, allowed_edit_funcs={"propose_stimuli", "gen_obsolete"})
+        self.assertTrue(audit.ok, audit.errors)
+        self.assertIn("gen_fresh_csr", audit.added_functions)
+        self.assertIn("gen_obsolete", audit.deleted_functions)
+        self.assertEqual(audit.modified_functions, ("propose_stimuli",))
+
+    def test_partial_patch_with_import_header_still_preserves_untouched_helpers(self) -> None:
+        base_src = SEED_HARNESS_SOURCE + '''
+def gen_keep_a() -> list[Stimulus]:
+    return []
+
+def gen_keep_b() -> list[Stimulus]:
+    return []
+'''
+        # LLM forgot `# PATCH_MODE` and included `from gvh.types import ...`
+        partial_with_import = '''from gvh.types import CoverageFrontier, Stimulus
+
+def gen_brand_new() -> list[Stimulus]:
+    return []
+'''
+        merged = apply_function_patch(base_src, partial_with_import)
+        self.assertIn("def gen_keep_a(", merged)
+        self.assertIn("def gen_keep_b(", merged)
+        self.assertIn("def gen_brand_new(", merged)
+        self.assertIn("def propose_stimuli(", merged)
+
+
+class TestGvhV2Regressions(unittest.TestCase):
+    def test_hot_clusters_aggregates_by_50line_bucket_and_deprioritizes_debug(self) -> None:
+        slicer = RtlSlicer.from_paths(BITMAP_MAP_PATH, pcov_build_dir=LOCAL_PCOV_DATA_DIR)
+        empty_frontier = slicer.build_frontier(bytes((slicer.total_points + 7) // 8), round_index=1)
+        self.assertTrue(empty_frontier.hot_clusters)
+        self.assertEqual(empty_frontier.total_points, 1168)
+        for cluster in empty_frontier.hot_clusters:
+            self.assertIn(":L", cluster.cluster_id)
+            bucket_str = cluster.cluster_id.rsplit(":L", 1)[1]
+            lo_s, hi_s = bucket_str.split("-", 1)
+            bucket, bucket_end = int(lo_s), int(hi_s)
+            self.assertEqual(bucket % 50, 0)
+            self.assertEqual(bucket_end, bucket + 49)
+            self.assertEqual((cluster.line_start // 50) * 50, bucket)
+            self.assertLessEqual(cluster.line_end, bucket_end)
+            self.assertGreaterEqual(cluster.uncovered_count, len(cluster.sample_bits))
+            self.assertLessEqual(len(cluster.sample_bits), 12)
+
+        summary = empty_frontier.to_prompt_summary(max_clusters=5)
+        self.assertEqual(summary["total"], 1168)
+        self.assertEqual(
+            summary["hot_clusters"],
+            [c.to_prompt_dict() for c in empty_frontier.hot_clusters[:5]],
+        )
+
+        # Group all points with the same 50-line leaf bucket rule to build a targeted bitmap
+        groups: dict[tuple[str, str, int], list[int]] = {}
+        for bit, info in slicer.points_by_bit.items():
+            parsed = slicer._parse_source_locations(info.source_locations)
+            if parsed:
+                leaf_file, leaf_line = parsed[-1]
+                key = (info.module_name, leaf_file, (leaf_line // 50) * 50)
+            else:
+                key = (info.module_name, "", 0)
+            groups.setdefault(key, []).append(bit)
+        debug_key = ("ibex_cs_registers", "ibex_cs_registers.sv", 700)
+        normal_key = ("ibex_cs_registers", "ibex_cs_registers.sv", 450)
+        debug_bits = groups[debug_key]
+        normal_bits = groups[normal_key]
+        self.assertGreater(len(debug_bits), len(normal_bits))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            sv_dir = Path(tmp)
+            lines = ["// filler line" for _ in range(900)]
+            for ln in range(693, 753):
+                lines[ln - 1] = "if (debug_req_i) state_d = DBG;"
+            (sv_dir / "ibex_cs_registers.sv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            rtl_slicer = RtlSlicer.from_paths(
+                BITMAP_MAP_PATH,
+                pcov_build_dir=LOCAL_PCOV_DATA_DIR,
+                rtl_source_dirs=[sv_dir],
+            )
+            keep = set(debug_bits) | set(normal_bits)
+            bitmap = bytearray((rtl_slicer.total_points + 7) // 8)
+            for bit in rtl_slicer.points_by_bit:
+                if bit not in keep:
+                    bitmap[bit // 8] |= 1 << (bit % 8)
+            frontier = rtl_slicer.build_frontier(bytes(bitmap), round_index=1)
+
+        self.assertEqual(frontier.total_points, 1168)
+        self.assertEqual(frontier.uncovered_count, len(keep))
+        self.assertEqual(len(frontier.hot_clusters), 2)
+        first, second = frontier.hot_clusters
+        self.assertEqual(first.cluster_id, "ibex_cs_registers:ibex_cs_registers.sv:L450-499")
+        self.assertEqual(second.cluster_id, "ibex_cs_registers:ibex_cs_registers.sv:L700-749")
+        self.assertEqual(first.likely_unreachable_reason, "")
+        self.assertEqual(second.likely_unreachable_reason, "debug_req_disabled")
+        self.assertEqual(first.uncovered_count, len(normal_bits))
+        self.assertEqual(second.uncovered_count, len(debug_bits))
+        self.assertLess(first.uncovered_count, second.uncovered_count)
+        summary2 = frontier.to_prompt_summary(max_clusters=5)
+        self.assertEqual(summary2["total"], 1168)
+        self.assertEqual(summary2["hot_clusters"][1]["likely_unreachable_reason"], "debug_req_disabled")
+        self.assertEqual(
+            summary2["hot_clusters"],
+            [c.to_prompt_dict() for c in frontier.hot_clusters],
+        )
+
+    def test_failure_window_clears_on_rollback_and_caps_consecutive_repairs(self) -> None:
+        slicer = RtlSlicer(BITMAP_MAP_PATH)
+        frontier = slicer.build_frontier(bytes((slicer.total_points + 7) // 8), round_index=2)
+
+        def make_record(**overrides: Any) -> EvalRecord:
+            base: dict[str, Any] = {
+                "round_index": 1,
+                "stimulus_index": 0,
+                "tag": "rec",
+                "generator_name": "gen_probe",
+                "target_module": "ibex_controller",
+                "used_llm": False,
+                "compile_ok": True,
+                "executed": True,
+                "accepted": False,
+                "oracle_passed": False,
+                "failure_kind": "dut_timeout",
+                "failure_detail": "dut_timeout",
+                "new_points": 0,
+                "newly_hit_bits": (),
+                "total_covered_after": 0,
+                "cycles": 1000000,
+                "status_name": "dut_timeout",
+                "llm_calls_delta": 0,
+                "llm_tokens_delta": 0,
+                "elapsed_s": 0.0,
+            }
+            base.update(overrides)
+            return EvalRecord(**base)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            lh = LivingHarness(Path(tmp) / "harness")
+            # Gate-1 rejection: syntax error patch
+            bad_llm = MockLLMClient(lambda _m, _r: "```python\ndef propose_stimuli(:\n```")
+            evaluator = lambda *_a, **_k: CandidateEvalMetrics(  # noqa: E731
+                score=10.0,
+                stimuli_count=1,
+                compile_ok_count=1,
+                regression_failures=0,
+                llm_calls=0,
+                estimated_new_points=0,
+            )
+            evolver = HarnessEvolver(
+                lh,
+                bad_llm,
+                evaluator,
+                config=EvolverConfig(
+                    max_consecutive_repair_attempts=1,
+                    min_rounds_between_evolutions=1,
+                    distill_min_new_points=1,
+                ),
+            )
+            evolver.observe_record(make_record(round_index=1))
+            self.assertEqual(len(evolver.failure_window), 1)
+            self.assertEqual(evolver.check_trigger(1, 0), "dut_timeout_repair")
+
+            dec1 = evolver.maybe_evolve(
+                round_index=2,
+                frontier=frontier,
+                history=[],
+                zero_gain_streak=0,
+            )
+            self.assertTrue(dec1.attempted)
+            self.assertFalse(dec1.accepted)
+            self.assertTrue(dec1.rolled_back)
+            self.assertEqual(dec1.trigger_reason, "dut_timeout_repair")
+            self.assertEqual(len(evolver.failure_window), 0)
+            self.assertEqual(evolver.consecutive_repair_attempts, 1)
+            self.assertEqual(lh.version, 0)
+
+            # A good LLM breakthrough should now trigger llm_distill instead of being starved
+            evolver.observe_record(
+                make_record(
+                    round_index=2,
+                    used_llm=True,
+                    oracle_passed=True,
+                    failure_kind="",
+                    failure_detail="",
+                    new_points=5,
+                )
+            )
+            self.assertEqual(len(evolver.failure_window), 0)
+            self.assertEqual(len(evolver.distill_queue), 1)
+            trigger = evolver.check_trigger(3, 0)
+            self.assertTrue(trigger.startswith("llm_distill"), trigger)
+
+            # Even if another timeout arrives while repair cap is reached, repair does not retrigger
+            evolver.observe_record(make_record(round_index=3, tag="timeout_2"))
+            self.assertEqual(len(evolver.failure_window), 1)
+            trigger2 = evolver.check_trigger(3, 0)
+            self.assertTrue(trigger2.startswith("llm_distill"), trigger2)
+            self.assertNotIn("repair", trigger2)
+
+    def test_gate3_live_tiebreak_accepts_on_real_gain_and_rejects_on_zero(self) -> None:
+        slicer = RtlSlicer(BITMAP_MAP_PATH)
+        frontier = slicer.build_frontier(bytes((slicer.total_points + 7) // 8), round_index=1)
+        cand_extra = r'''
+
+def gen_tiebreak_probe() -> list[Stimulus]:
+    return [
+        Stimulus(
+            asm_code="OBS_MAGIC\naddi a0, zero, 1\nOBS_PUT a0, 1\n",
+            controls={},
+            tag="tiebreak_probe_0",
+            generator_name="gen_tiebreak_probe",
+            target_module="ibex_controller",
+            used_llm=False,
+        )
+    ]
+'''
+        candidate_src = SEED_HARNESS_SOURCE + cand_extra
+        candidate_reply = f"```python\n{candidate_src}\n```"
+
+        def run_case(live_gain: int) -> tuple[Any, "LivingHarness", list[tuple[Any, tuple[str, ...], Any]]]:
+            live_calls: list[tuple[Any, tuple[str, ...], Any]] = []
+
+            def evaluator(*_args: Any, **_kwargs: Any) -> CandidateEvalMetrics:
+                return CandidateEvalMetrics(
+                    score=10.0,
+                    stimuli_count=1,
+                    compile_ok_count=1,
+                    regression_failures=0,
+                    llm_calls=0,
+                    estimated_new_points=0,
+                )
+
+            def live_eval(cand_mod: Any, added: Sequence[str], fr: Any) -> int:
+                live_calls.append((cand_mod, tuple(added), fr))
+                return live_gain
+
+            with tempfile.TemporaryDirectory() as tmp:
+                lh = LivingHarness(Path(tmp) / "harness")
+                llm = MockLLMClient(lambda _m, _r: candidate_reply)
+                evolver = HarnessEvolver(
+                    lh,
+                    llm,
+                    evaluator,
+                    config=EvolverConfig(min_rounds_between_evolutions=0),
+                    live_tiebreak_evaluator=live_eval,
+                )
+                dec = evolver.maybe_evolve(
+                    round_index=1,
+                    frontier=frontier,
+                    history=[],
+                    zero_gain_streak=5,
+                    force_reason="zero_gain_stall(5)",
+                )
+                return dec, lh, live_calls
+
+        dec_ok, lh_ok, live_ok = run_case(7)
+        self.assertTrue(dec_ok.attempted)
+        self.assertTrue(dec_ok.accepted, dec_ok.reason)
+        self.assertTrue(dec_ok.reason.startswith("gate3_accepted_live_tiebreak"), dec_ok.reason)
+        self.assertIn("+7pts", dec_ok.reason)
+        self.assertFalse(dec_ok.rolled_back)
+        self.assertEqual(dec_ok.version_after, 1)
+        self.assertEqual(lh_ok.version, 1)
+        self.assertIn("def gen_tiebreak_probe(", lh_ok.source)
+        self.assertEqual(len(live_ok), 1)
+        self.assertIn("gen_tiebreak_probe", live_ok[0][1])
+
+        dec_zero, lh_zero, live_zero = run_case(0)
+        self.assertTrue(dec_zero.attempted)
+        self.assertFalse(dec_zero.accepted)
+        self.assertTrue(dec_zero.reason.startswith("gate3_no_improvement"), dec_zero.reason)
+        self.assertTrue(dec_zero.rolled_back)
+        self.assertEqual(dec_zero.version_after, 0)
+        self.assertEqual(lh_zero.version, 0)
+        self.assertNotIn("def gen_tiebreak_probe(", lh_zero.source)
+        self.assertEqual(len(live_zero), 1)
+        self.assertIn("gen_tiebreak_probe", live_zero[0][1])
+
+    def test_refresh_seed_system_prompt_clears_stale_readonly_csr_constraint(self) -> None:
+        stale_line = (
+            "Always include `OBS_MAGIC` near the start of asm. "
+            "NEVER write to machine-mode trap CSRs. Do not enable debug_req_enable."
+        )
+        original_line = "Always include `OBS_MAGIC` near the start of asm. Do not enable debug_req_enable."
+        self.assertIn(original_line, EVOLVED_H2_DISTILLED_IRQ_SWEEP)
+        old_src = EVOLVED_H2_DISTILLED_IRQ_SWEEP.replace(original_line, stale_line)
+        self.assertIn("NEVER write to machine-mode trap CSRs", old_src)
+
+        refreshed = refresh_seed_system_prompt(old_src)
+        self.assertNotIn("NEVER write to machine-mode trap CSRs", refreshed)
+        self.assertIn("you MAY read/write ANY legal machine-mode CSR", refreshed)
+        self.assertIn("def gen_irq_fast_sweep(", refreshed)
+        self.assertIn("def propose_stimuli(", refreshed)
+        self.assertIn("sweeps = gen_irq_fast_sweep(history, budget)", refreshed)
+
+        fresh_ns: dict[str, Any] = {}
+        refreshed_ns: dict[str, Any] = {}
+        exec(compile(SEED_HARNESS_SOURCE, "<seed>", "exec"), fresh_ns)
+        exec(compile(refreshed, "<refreshed>", "exec"), refreshed_ns)
+        self.assertEqual(refreshed_ns["SYSTEM_PROMPT"], fresh_ns["SYSTEM_PROMPT"])
+        self.assertNotIn("NEVER write to machine-mode trap CSRs", refreshed_ns["SYSTEM_PROMPT"])
+        self.assertTrue(callable(refreshed_ns.get("gen_irq_fast_sweep")))
+        self.assertTrue(callable(refreshed_ns.get("propose_stimuli")))
+        self.assertTrue(callable(refreshed_ns.get("llm_propose_asm")))
+        # Evolved propose_stimuli from old source must be preserved verbatim
+        self.assertIn("sweeps = gen_irq_fast_sweep(history, budget)", refreshed)
 
 
 if __name__ == "__main__":

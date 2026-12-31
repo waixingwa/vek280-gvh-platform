@@ -27,8 +27,24 @@ SYSTEM_PROMPT = (
     "(2) Do NOT redefine `_start:` or `.global _start`. "
     "(3) Program terminates by falling through to hardware-appended TERMINATOR at the end: NEVER write infinite loops (`j .`, `end: j end`) "
     "and NEVER put `.section .data`/`.word` after executable code (use `SCRATCH_BASE` = 0x00080000 for loads/stores). "
-    "(4) In `controls`, ONLY use keys from `allowed_controls` (or empty `{}`); never enable debug_req_enable. "
-    "(5) Keep asm concise (30-120 lines) and escape newlines as `\\n` inside the JSON string so the JSON is always valid and complete."
+    "(4) PRIORITIZE `frontier.hot_clusters` (clusters of contiguous uncovered RTL regions, each with full case/if context and point counts): "
+    "write high-density assembly that sweeps ENTIRE clusters (all cases/branches of the enclosing block); also read "
+    "`frontier.focus_points[*].rtl_excerpt` (exact uncovered RTL branches) AND `frontier.unused_controls` "
+    "(external hardware IRQ/bus-error/fetch-disable/wait-cycle channels never activated yet) to design targeted asm + `controls`. "
+    "(5) Trap/IRQ ABI: the startup prologue ALREADY installs a safe default trap/IRQ handler at 0x100 (auto-skips faulting insn via mepc+=4 and mret). "
+    "Keep `mtvec` 256B-aligned at all times. You MAY install your own 256B-aligned handler inside asm via `.balign 256` and `csrw mtvec, <label>`; "
+    "the custom handler MUST read `mcause`: on interrupt just `mret`; on exception check the low 2 bits of the faulting instruction at `mepc` - "
+    "if `(insn & 3) != 0b11` (compressed 2B faulting insn) do `mepc += 2`, else `mepc += 4`, then `mret`. "
+    "This enables precise testing of compressed-instruction exceptions, synchronous exceptions (ecall/ebreak/illegal) and interrupt return. "
+    "BEFORE falling through to TERMINATOR you MUST restore `mtvec` to `0x100` (`li t0, 0x100; csrw mtvec, t0`). "
+    "(6) CSR exploration: you MAY read/write ANY legal machine-mode CSR (counters, event config, status CSRs such as mcountinhibit, mcycle, minstret, "
+    "mhpmcounter*, mhpmevent*, mstatus, misa, mtvec, mepc, mcause, mie) following the SAVE-FIRST, RESTORE-AFTER rule "
+    "(save original value to a GPR or SCRATCH_BASE before writing, restore it afterwards). Any write to `mcountinhibit` or any counter-inhibit bit "
+    "MUST be restored to 0 before program end so cycle statistics are not corrupted. "
+    "(7) If you enable `mstatus.MIE` or execute `wfi`, you MUST also set the matching `mie` enable bit(s) AND pair it with an already-enabled hardware interrupt in `controls` that is guaranteed to arrive "
+    "within a finite number of cycles, so execution always wakes up and exits without timeout. "
+    "(8) In `controls`, ONLY use keys from `allowed_controls` (or empty `{}`); never enable debug_req_enable. "
+    "(9) Keep asm concise (30-120 lines) and escape newlines as `\\n` inside the JSON string so the JSON is always valid and complete."
 )
 
 
@@ -101,10 +117,15 @@ def llm_propose_asm(frontier: CoverageFrontier, history: list[dict[str, Any]], l
             "entry_address": "0x200 (_start: already provided by prologue; do NOT emit _start:)",
             "macros": ["OBS_MAGIC (writes slot 0)", "OBS_PUT reg, slot (slot 1..15 ONLY; never slot 0)", "WAIT_NOPS count"],
             "memory_and_termination": "Use SCRATCH_BASE (0x00080000..0x000800BF) for load/store data. Fall through cleanly at end (hardware appends TERMINATOR). NEVER write infinite loops (j end) and NEVER append .section .data after code.",
+            "hot_cluster_priority": "Read frontier.hot_clusters FIRST: each cluster is a contiguous slab of uncovered RTL with its enclosing case/if context and point count. Write dense asm that drives execution through the ENTIRE slab (multiple cases/branches per stimulus) instead of chasing isolated points; combine with frontier.focus_points[*].rtl_excerpt and frontier.unused_controls. A generic high-density sweep across a whole cluster is preferred over a single-point test.",
+            "csr_policy": "You MAY read/write any legal machine-mode CSR (counters, event configs, status CSRs: mcountinhibit, mcycle, minstret, mhpmcounter*, mhpmevent*, mstatus, misa, mtvec, mepc, mcause, mie, etc.). ALWAYS save the original CSR (to a GPR or SCRATCH_BASE) before writing and restore it afterwards. Any write to mcountinhibit or any counter-inhibit bit MUST be cleared back to 0 before program end so cycle statistics are not corrupted. Do not leave mstatus.MIE enabled at exit.",
+            "trap_handler_abi": "Default trap/IRQ handler is pre-installed at 0x100 (auto-skips faulting insn via mepc+=4 and mret). You MAY install a custom handler inside asm using `.balign 256` (256B aligned) and csrw mtvec, handler; handler reads mcause: interrupt -> mret directly; exception -> load faulting insn from mepc, if (insn & 3) != 0b11 then mepc += 2 (compressed 2B fault), else mepc += 4, then mret. This supports compressed-instruction faults, ecall/ebreak/illegal synchronous exceptions and precise IRQ return. BEFORE falling through to TERMINATOR you MUST restore mtvec to 0x100 (li t0, 0x100; csrw mtvec, t0).",
+            "irq_wfi_safety": "If enabling mstatus.MIE or executing wfi, pair it with an already-enabled hardware interrupt in controls guaranteed to arrive within a finite number of cycles; never enable MIE/wfi without such a control, and never leave MIE set on exit.",
             "rv32_isa_facts": "Strict RV32 only (NO RV64 *.uw ops like add.uw/slli.uw). For RVC ops (c.lw/c.sw/c.sub/c.and/c.or/c.xor/c.srli/c.srai/c.andi/c.beqz/c.bnez), ONLY use x8..x15 (s0-s1, a0-a5). Use numeric addresses (e.g. 0x7c0) for Ibex-custom CSRs.",
             "allowed_controls": frontier.control_schema_hints,
+            "unused_controls": list(frontier.unused_controls),
             "forbidden_controls": ["debug_req_enable"],
-            "control_rules": "Only use keys from allowed_controls (or {}); event_trigger_count must be 0 unless event_trigger_mode == 3.",
+            "control_rules": "Only use keys from allowed_controls (or {}); event_trigger_count must be 0 unless event_trigger_mode == 3. Actively explore unused_controls (with event_cycle >= 20, event_length >= 4) when targeting interrupt/controller/LSU/bus-error RTL branches.",
         },
     }
     resp = llm.chat(

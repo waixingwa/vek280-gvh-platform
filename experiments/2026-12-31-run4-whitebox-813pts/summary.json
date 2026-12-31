@@ -1,0 +1,107 @@
+{
+  "rounds_completed": 50,
+  "total_stimuli": 139,
+  "oracle_passed": 124,
+  "total_points": 1168,
+  "covered_points": 813,
+  "coverage_percent": 69.61,
+  "rtl_excerpt_enabled": true,
+  "control_usage_counts": {
+    "irq_software_enable": 5,
+    "irq_timer_enable": 3,
+    "irq_external_enable": 1,
+    "irq_fast_enable": 5,
+    "irq_fast_mask": 5,
+    "irq_nm_enable": 1,
+    "instr_err_enable": 2,
+    "data_err_enable": 2,
+    "fetch_disable_enable": 2,
+    "mem_wait_cycles": 11,
+    "instr_wait_cycles": 6,
+    "data_wait_cycles": 9,
+    "instr_latency_cycles": 3,
+    "event_trigger_mode": 2,
+    "event_trigger_count": 1,
+    "event_cycle": 2,
+    "event_length": 2
+  },
+  "unused_controls": [],
+  "zero_gain_stimuli": 41,
+  "zero_gain_rate": 0.295,
+  "dut_timeouts": 2,
+  "compile_errors": 13,
+  "hardware_errors": 0,
+  "api_errors": 0,
+  "aborted": false,
+  "abort_reason": "",
+  "zero_llm_stimuli": 118,
+  "zero_llm_points_gained": 563,
+  "harness_final_version": 4,
+  "harness_final_loc": 757,
+  "evolutions_attempted": 30,
+  "evolutions_accepted": 3,
+  "evolutions_rolled_back": 27,
+  "code_melting_accepts": 1,
+  "llm_usage": {
+    "calls": 51,
+    "prompt_tokens": 736015,
+    "completion_tokens": 231114,
+    "total_tokens": 967129,
+    "total_elapsed_s": 1733.297,
+    "calls_by_role": {
+      "stimulus": 21,
+      "evolver": 30
+    }
+  },
+  "wall_time_s": 1769.895,
+  "top_remaining_gaps": [
+    {
+      "module": "ibex_decoder",
+      "covered": 181,
+      "total": 335,
+      "uncovered": 154
+    },
+    {
+      "module": "ibex_alu",
+      "covered": 144,
+      "total": 221,
+      "uncovered": 77
+    },
+    {
+      "module": "ibex_cs_registers",
+      "covered": 212,
+      "total": 257,
+      "uncovered": 45
+    },
+    {
+      "module": "ibex_controller",
+      "covered": 42,
+      "total": 86,
+      "uncovered": 44
+    },
+    {
+      "module": "ibex_compressed_decoder",
+      "covered": 27,
+      "total": 38,
+      "uncovered": 11
+    },
+    {
+      "module": "ibex_load_store_unit",
+      "covered": 61,
+      "total": 68,
+      "uncovered": 7
+    },
+    {
+      "module": "ibex_if_stage",
+      "covered": 11,
+      "total": 17,
+      "uncovered": 6
+    },
+    {
+      "module": "ibex_id_stage",
+      "covered": 38,
+      "total": 43,
+      "uncovered": 5
+    }
+  ]
+}

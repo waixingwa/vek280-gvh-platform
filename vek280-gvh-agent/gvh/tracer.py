@@ -307,7 +307,13 @@ def audit_harness_source(
             if isinstance(node.func, ast.Name) and node.func.id in FORBIDDEN_CALL_NAMES:
                 errors.append(f"forbidden builtin call: {node.func.id}()")
             elif isinstance(node.func, ast.Attribute) and node.func.attr in FORBIDDEN_CALL_NAMES:
-                errors.append(f"forbidden method/attr call: .{node.func.attr}()")
+                is_re_compile = (
+                    node.func.attr == "compile"
+                    and isinstance(node.func.value, ast.Name)
+                    and node.func.value.id == "re"
+                )
+                if not is_re_compile:
+                    errors.append(f"forbidden method/attr call: .{node.func.attr}()")
         elif isinstance(node, ast.Attribute):
             if node.attr.startswith("__") and node.attr.endswith("__"):
                 if node.attr not in {"__name__"}:

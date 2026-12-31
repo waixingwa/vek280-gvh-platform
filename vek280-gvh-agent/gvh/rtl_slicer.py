@@ -13,9 +13,12 @@ from __future__ import annotations
 from collections import defaultdict
 import json
 from pathlib import Path
+import re
 from typing import Any, Iterable, Mapping, Sequence
 
-from .types import CoverageFrontier, ModuleGap, UncoveredPointInfo
+from .types import CoverageFrontier, ModuleGap, UncoveredCluster, UncoveredPointInfo
+
+_DEBUG_PIN_RE = re.compile(r"\b(?:debug_req(?:_i)?|debug_mode(?:_i)?)\b")
 
 
 # Default control ranges mirrored from host/protocol.py (CONTROL_SCHEMA)
@@ -201,28 +204,233 @@ class RtlSlicer:
         self._file_cache[filename] = None
         return None
 
-    def _slice_excerpt(self, source_locations: Sequence[str]) -> str:
-        if not source_locations or not self.rtl_source_dirs or self.excerpt_radius <= 0:
+    @staticmethod
+    def _parse_source_locations(source_locations: Sequence[str]) -> list[tuple[str, int]]:
+        parsed: list[tuple[str, int]] = []
+        for loc in source_locations:
+            parts = loc.split(":")
+            if len(parts) < 2:
+                continue
+            try:
+                parsed.append((parts[0], int(parts[1])))
+            except ValueError:
+                continue
+        return parsed
+
+    @staticmethod
+    def _strip_sv_line_comment(line: str) -> str:
+        idx = line.find("//")
+        return line[:idx] if idx >= 0 else line
+
+    def _detect_cluster_unreachable_reason(
+        self,
+        source_file: str,
+        decision_lines: Sequence[int],
+        cluster_bits: Sequence[int],
+    ) -> str:
+        """Heuristically tag clusters gated on disabled debug pins without removing them."""
+        if not cluster_bits:
             return ""
-        first = source_locations[0]
-        parts = first.split(":")
-        if len(parts) < 2:
+        lines = self._read_rtl_file(source_file) if (source_file and self.rtl_source_dirs) else None
+        if lines and decision_lines:
+            unique_lines = sorted({ln for ln in decision_lines if 1 <= ln <= len(lines)})
+            if unique_lines:
+                hits = 0
+                for ln in unique_lines:
+                    # Inspect the decision line and up to 3 preceding guard lines
+                    start = max(1, ln - 3)
+                    snippet = " ".join(
+                        self._strip_sv_line_comment(lines[idx - 1])
+                        for idx in range(start, ln + 1)
+                    )
+                    if _DEBUG_PIN_RE.search(snippet):
+                        hits += 1
+                if hits / len(unique_lines) >= 0.7:
+                    return "debug_req_disabled"
+
+        # Fallback metadata check when RTL source is unavailable
+        meta_hits = 0
+        for b in cluster_bits:
+            info = self.points_by_bit.get(b)
+            if info is None:
+                continue
+            text = " ".join((info.signal_path, *info.decisions_summary))
+            if _DEBUG_PIN_RE.search(text):
+                meta_hits += 1
+        if meta_hits / len(cluster_bits) >= 0.7:
+            return "debug_req_disabled"
+        return ""
+
+    def _slice_cluster_excerpt(
+        self,
+        source_file: str,
+        decision_lines: Sequence[int],
+        *,
+        pad: int = 10,
+        max_lines: int = 42,
+        max_chars: int = 1800,
+    ) -> str:
+        if not source_file or not self.rtl_source_dirs or not decision_lines:
             return ""
-        fname = parts[0]
-        try:
-            line_no = int(parts[1])
-        except ValueError:
-            return ""
-        lines = self._read_rtl_file(fname)
+        lines = self._read_rtl_file(source_file)
         if not lines:
             return ""
-        lo = max(1, line_no - self.excerpt_radius)
-        hi = min(len(lines), line_no + self.excerpt_radius)
-        out = [f"// {fname}:{lo}-{hi}"]
+        valid_lines = sorted({ln for ln in decision_lines if 1 <= ln <= len(lines)})
+        if not valid_lines:
+            return ""
+
+        highlight = set(valid_lines)
+        lo = max(1, valid_lines[0] - pad)
+        hi = min(len(lines), valid_lines[-1] + pad)
+
+        if hi - lo + 1 > max_lines:
+            span = valid_lines[-1] - valid_lines[0] + 1
+            if span <= max_lines:
+                extra = max_lines - span
+                before = min(pad, extra // 2)
+                lo = max(1, valid_lines[0] - before)
+                hi = min(len(lines), lo + max_lines - 1)
+                lo = max(1, hi - max_lines + 1)
+            else:
+                lead = min(pad, 3)
+                lo = max(1, valid_lines[0] - lead)
+                hi = min(len(lines), lo + max_lines - 1)
+
+        out_lines: list[str] = [f"// {source_file}:{lo}-{hi}"]
         for ln in range(lo, hi + 1):
-            marker = ">>" if ln == line_no else "  "
-            out.append(f"{marker} {ln:4d}: {lines[ln - 1]}")
-        return "\n".join(out)
+            marker = ">>" if ln in highlight else "  "
+            out_lines.append(f"{marker} {ln:4d}: {lines[ln - 1]}")
+
+        text = "\n".join(out_lines)
+        if len(text) > max_chars:
+            text = text[: max_chars - 16].rstrip() + "\n// ...(truncated)"
+        return text
+
+    def _build_hot_clusters(
+        self,
+        uncovered_bits_all: Sequence[int],
+        *,
+        round_index: int,
+        bit_attempt_counts: Mapping[int, int] | None = None,
+        limit: int = 6,
+    ) -> tuple[UncoveredCluster, ...]:
+        if limit <= 0 or not uncovered_bits_all:
+            return ()
+
+        attempts = bit_attempt_counts or {}
+        grouped_bits: dict[tuple[str, str, int], list[int]] = defaultdict(list)
+        grouped_lines: dict[tuple[str, str, int], list[int]] = defaultdict(list)
+
+        for bit in uncovered_bits_all:
+            info = self.points_by_bit.get(int(bit))
+            if info is None:
+                continue
+            parsed = self._parse_source_locations(info.source_locations)
+            if parsed:
+                leaf_file, leaf_line = parsed[-1]
+                bucket = (leaf_line // 50) * 50
+                key = (info.module_name, leaf_file, bucket)
+                grouped_lines[key].append(leaf_line)
+            else:
+                key = (info.module_name, "", 0)
+            grouped_bits[key].append(info.bit_index)
+
+        ranked: list[tuple[tuple[Any, ...], tuple[str, str, int], list[int], list[int], str]] = []
+        for key, bits in grouped_bits.items():
+            module_name, source_file, bucket = key
+            dec_lines = grouped_lines.get(key, [])
+            reason = self._detect_cluster_unreachable_reason(source_file, dec_lines, bits)
+            count = len(bits)
+            avg_attempts = sum(int(attempts.get(b, 0)) for b in bits) / count
+            effective_score = count / (1.0 + 0.15 * avg_attempts)
+            cluster_id = (
+                f"{module_name}:{source_file}:L{bucket}-{bucket + 49}"
+                if source_file
+                else f"{module_name}:unknown:L0-0"
+            )
+            is_unlikely = 1 if reason else 0
+            tie_break = (sum(bits) + round_index * 31) % 257
+            sort_key = (is_unlikely, -effective_score, -count, tie_break, cluster_id)
+            ranked.append((sort_key, key, bits, dec_lines, reason))
+
+        ranked.sort(key=lambda item: item[0])
+
+        clusters: list[UncoveredCluster] = []
+        for _, key, bits, dec_lines, reason in ranked[:limit]:
+            module_name, source_file, bucket = key
+            if source_file:
+                cluster_id = f"{module_name}:{source_file}:L{bucket}-{bucket + 49}"
+            else:
+                cluster_id = f"{module_name}:unknown:L0-0"
+            line_start = min(dec_lines) if dec_lines else 0
+            line_end = max(dec_lines) if dec_lines else 0
+            sample_bits = tuple(
+                sorted(bits, key=lambda b: (int(attempts.get(b, 0)), b))[:12]
+            )
+            excerpt = self._slice_cluster_excerpt(source_file, dec_lines)
+            clusters.append(
+                UncoveredCluster(
+                    cluster_id=cluster_id,
+                    module_name=module_name,
+                    source_file=source_file,
+                    line_start=line_start,
+                    line_end=line_end,
+                    uncovered_count=len(bits),
+                    sample_bits=sample_bits,
+                    rtl_excerpt=excerpt,
+                    likely_unreachable_reason=reason,
+                )
+            )
+        return tuple(clusters)
+
+    def _slice_excerpt(self, source_locations: Sequence[str], *, max_chars: int = 1100) -> str:
+        if not source_locations or not self.rtl_source_dirs or self.excerpt_radius <= 0:
+            return ""
+        parsed = self._parse_source_locations(source_locations)
+        if not parsed:
+            return ""
+
+        # Prefer the innermost decision line (last location in the path) because
+        # outer locations are often top-level case/if guards shared by many points.
+        fname, leaf_line = parsed[-1]
+        lines = self._read_rtl_file(fname)
+        if not lines:
+            fname, leaf_line = parsed[0]
+            lines = self._read_rtl_file(fname)
+            if not lines:
+                return ""
+
+        same_file_lines = sorted({ln for fn, ln in parsed if fn == fname and 1 <= ln <= len(lines)})
+        highlight = set(same_file_lines)
+        radius = self.excerpt_radius
+
+        # Build bounded windows: always include the innermost leaf line, plus the
+        # outer enclosing decision line if it lives nearby or as a brief header.
+        windows: list[tuple[int, int]] = []
+        outer_line = same_file_lines[0] if same_file_lines else leaf_line
+        if outer_line != leaf_line and abs(leaf_line - outer_line) <= radius * 2 + 4:
+            windows.append((max(1, outer_line - 2), min(len(lines), leaf_line + radius)))
+        else:
+            if outer_line != leaf_line:
+                windows.append((max(1, outer_line - 1), min(len(lines), outer_line + 2)))
+            windows.append((max(1, leaf_line - radius), min(len(lines), leaf_line + radius)))
+
+        out_lines: list[str] = []
+        prev_hi = 0
+        for lo, hi in windows:
+            lo = max(lo, prev_hi + 1)
+            if lo > hi:
+                continue
+            out_lines.append(f"// {fname}:{lo}-{hi}")
+            for ln in range(lo, hi + 1):
+                marker = ">>" if ln in highlight else "  "
+                out_lines.append(f"{marker} {ln:4d}: {lines[ln - 1]}")
+            prev_hi = hi
+
+        text = "\n".join(out_lines)
+        if len(text) > max_chars:
+            text = text[: max_chars - 16].rstrip() + "\n// ...(truncated)"
+        return text
 
     def get_point(self, bit_index: int, *, include_excerpt: bool = True) -> UncoveredPointInfo | None:
         info = self.points_by_bit.get(bit_index)
@@ -266,10 +474,14 @@ class RtlSlicer:
         recent_zero_gain_streak: int = 0,
         recent_tags: Sequence[str] = (),
         focus_limit: int = 12,
+        bit_attempt_counts: Mapping[int, int] | None = None,
+        control_usage_counts: Mapping[str, int] | None = None,
     ) -> CoverageFrontier:
         covered_total = 0
         module_gaps: list[ModuleGap] = []
         uncovered_by_mod: dict[str, list[int]] = {}
+        all_uncovered_bits: list[int] = []
+        attempts = bit_attempt_counts or {}
 
         for mod_name, bits in sorted(self.bits_by_module.items()):
             uncov: list[int] = []
@@ -281,13 +493,23 @@ class RtlSlicer:
                     uncov.append(b)
             covered_total += cov
             if uncov:
-                uncovered_by_mod[mod_name] = uncov
+                all_uncovered_bits.extend(uncov)
+                # Prioritize least-attempted uncovered points and rotate across rounds
+                # so stubborn/unreachable points never monopolize focus_points.
+                if attempts or round_index > 1:
+                    rotated = sorted(
+                        uncov,
+                        key=lambda b: (int(attempts.get(b, 0)), (b * 17 + round_index * 31) % 257, b),
+                    )
+                else:
+                    rotated = uncov
+                uncovered_by_mod[mod_name] = rotated
             module_gaps.append(
                 ModuleGap(
                     module_name=mod_name,
                     covered=cov,
                     total=len(bits),
-                    uncovered_bits=tuple(uncov),
+                    uncovered_bits=tuple(uncovered_by_mod.get(mod_name, ())),
                 )
             )
 
@@ -316,6 +538,16 @@ class RtlSlicer:
             for b in focus_bits
             if (info := self.get_point(b, include_excerpt=True)) is not None
         )
+        hot_clusters = self._build_hot_clusters(
+            all_uncovered_bits,
+            round_index=round_index,
+            bit_attempt_counts=attempts,
+        )
+        ctrl_counts = {
+            k: int((control_usage_counts or {}).get(k, 0))
+            for k in DEFAULT_CONTROL_HINTS
+        }
+        unused_ctrls = tuple(k for k, cnt in ctrl_counts.items() if cnt == 0)
         pct = round(100.0 * covered_total / self.total_points, 2) if self.total_points else 0.0
         return CoverageFrontier(
             round_index=round_index,
@@ -328,4 +560,7 @@ class RtlSlicer:
             recent_zero_gain_streak=recent_zero_gain_streak,
             control_schema_hints=dict(DEFAULT_CONTROL_HINTS),
             recent_tags=tuple(recent_tags[-256:]),
+            control_usage_counts=ctrl_counts,
+            unused_controls=unused_ctrls,
+            hot_clusters=hot_clusters,
         )

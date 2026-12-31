@@ -87,6 +87,34 @@ class ModuleGap:
 
 
 @dataclass(frozen=True)
+class UncoveredCluster:
+    """Contiguous RTL region cluster grouping nearby uncovered PCOV points."""
+
+    cluster_id: str
+    module_name: str
+    source_file: str
+    line_start: int
+    line_end: int
+    uncovered_count: int
+    sample_bits: tuple[int, ...]
+    rtl_excerpt: str = ""
+    likely_unreachable_reason: str = ""
+
+    def to_prompt_dict(self) -> dict[str, Any]:
+        return {
+            "cluster_id": self.cluster_id,
+            "module": self.module_name,
+            "source_file": self.source_file,
+            "line_start": self.line_start,
+            "line_end": self.line_end,
+            "uncovered_count": self.uncovered_count,
+            "sample_bits": list(self.sample_bits[:12]),
+            "rtl_excerpt": self.rtl_excerpt,
+            "likely_unreachable_reason": self.likely_unreachable_reason,
+        }
+
+
+@dataclass(frozen=True)
 class CoverageFrontier:
     """Read-only snapshot passed to ``stimulus_harness.propose_stimuli``."""
 
@@ -100,14 +128,25 @@ class CoverageFrontier:
     recent_zero_gain_streak: int
     control_schema_hints: dict[str, tuple[int, int]]
     recent_tags: tuple[str, ...] = ()
+    control_usage_counts: dict[str, int] = field(default_factory=dict)
+    unused_controls: tuple[str, ...] = ()
+    hot_clusters: tuple[UncoveredCluster, ...] = ()
 
-    def to_prompt_summary(self, *, max_modules: int = 8, max_points: int = 10) -> dict[str, Any]:
+    def to_prompt_summary(
+        self,
+        *,
+        max_modules: int = 8,
+        max_points: int = 10,
+        max_clusters: int = 5,
+    ) -> dict[str, Any]:
         return {
             "round": self.round_index,
             "covered": self.covered_points,
             "total": self.total_points,
             "coverage_percent": self.coverage_percent,
             "zero_gain_streak": self.recent_zero_gain_streak,
+            "unused_controls": list(self.unused_controls),
+            "control_usage_counts": dict(self.control_usage_counts),
             "top_module_gaps": [
                 {
                     "module": g.module_name,
@@ -119,6 +158,7 @@ class CoverageFrontier:
                 for g in self.top_module_gaps[:max_modules]
             ],
             "focus_points": [pt.to_prompt_dict() for pt in self.focus_points[:max_points]],
+            "hot_clusters": [c.to_prompt_dict() for c in self.hot_clusters[:max_clusters]],
         }
 
 

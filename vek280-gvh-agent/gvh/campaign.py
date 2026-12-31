@@ -9,6 +9,7 @@ without modifying any file inside ``vek280-native-jtag``.
 from __future__ import annotations
 
 import argparse
+import ast
 from dataclasses import asdict, dataclass, field
 import json
 import os
@@ -35,7 +36,7 @@ from .evolver import (
 )
 from .harness_seed import SEED_HARNESS_SOURCE
 from .llm_client import LLMClient, LLMClientError, LLMConfig, OpenAICompatibleClient
-from .rtl_slicer import RtlSlicer
+from .rtl_slicer import DEFAULT_CONTROL_HINTS, RtlSlicer
 from .types import CoverageFrontier, EvalRecord, EvolutionDecision, OracleVerdict, Stimulus
 
 
@@ -224,6 +225,9 @@ class GvhCampaign:
             self.llm,
             evaluator,
             config=self.config.evolver,
+            live_tiebreak_evaluator=(
+                None if candidate_evaluator is not None else self._live_tiebreak_probe
+            ),
         )
 
         self.union_bitmap: bytes = bytes((self.slicer.total_points + 7) // 8)
@@ -238,6 +242,9 @@ class GvhCampaign:
         self.records: list[EvalRecord] = []
         self.history_brief: list[dict[str, Any]] = []
         self.recent_tags: list[str] = []
+        self.control_usage_counts: dict[str, int] = {k: 0 for k in DEFAULT_CONTROL_HINTS}
+        self.bit_attempt_counts: dict[int, int] = {}
+        self._exec_log_path: Path | None = None
 
     @staticmethod
     def _default_control_validator(controls: Mapping[str, int]) -> None:
@@ -256,6 +263,66 @@ class GvhCampaign:
         cnt = int(controls.get("event_trigger_count", 0))
         if mode != 3 and cnt != 0:
             raise ValueError("control_combination_invalid: event_trigger_count must be 0 unless event_trigger_mode == 3")
+
+    def _live_tiebreak_probe(
+        self,
+        cand_mod: Any,
+        added_functions: Sequence[str],
+        frontier: CoverageFrontier,
+    ) -> int:
+        """Execute up to 2 unseen zero-LLM stimuli from newly added generators on hardware.
+
+        Breaks static Gate-3 score ties using genuine hardware coverage gain while
+        keeping any newly hit points merged into ``self.union_bitmap``.
+        """
+        seen = set(self.recent_tags) | set(frontier.recent_tags)
+        samples: list[Stimulus] = []
+        for fname in added_functions:
+            if not fname.startswith("gen_"):
+                continue
+            fn = getattr(cand_mod, fname, None)
+            if not callable(fn):
+                continue
+            try:
+                produced = fn()
+            except Exception:
+                continue
+            if not isinstance(produced, list):
+                continue
+            for s in produced:
+                if isinstance(s, Stimulus) and not s.used_llm and s.tag not in seen:
+                    samples.append(s)
+                    seen.add(s.tag)
+                    if len(samples) >= 2:
+                        break
+            if len(samples) >= 2:
+                break
+
+        gained = 0
+        for idx, stim in enumerate(samples):
+            rec = self._execute_one(
+                frontier.round_index,
+                90 + idx,
+                stim,
+                (stim.generator_name or "live_tiebreak",),
+                0,
+                0,
+            )
+            self.records.append(rec)
+            self.evolver.observe_record(rec)
+            if self._exec_log_path is not None:
+                with self._exec_log_path.open("a", encoding="utf-8", newline="\n") as fh:
+                    fh.write(json.dumps(rec.to_jsonl_dict(), ensure_ascii=False) + "\n")
+            if rec.executed:
+                self.recent_tags.append(rec.tag)
+                for ck, cv in rec.controls.items():
+                    if ck in self.control_usage_counts and int(cv) != 0:
+                        self.control_usage_counts[ck] += 1
+            if rec.oracle_passed and rec.new_points > 0:
+                gained += rec.new_points
+        if gained > 0:
+            self.zero_gain_streak = 0
+        return gained
 
     def _bare_llm_probe(self, frontier: CoverageFrontier) -> list[Stimulus]:
         """GH v2 epsilon-bare probe to prevent local-optimum lock-in."""
@@ -463,6 +530,7 @@ class GvhCampaign:
         t_start = time.monotonic()
         exec_log_path = self.reports_dir / "execution_results.jsonl"
         evo_log_path = self.reports_dir / "evolution_log.jsonl"
+        self._exec_log_path = exec_log_path
         exec_log_path.write_text("", encoding="utf-8", newline="\n")
         evo_log_path.write_text("", encoding="utf-8", newline="\n")
 
@@ -476,6 +544,8 @@ class GvhCampaign:
                 round_index=round_idx,
                 recent_zero_gain_streak=self.zero_gain_streak,
                 recent_tags=self.recent_tags,
+                bit_attempt_counts=self.bit_attempt_counts,
+                control_usage_counts=self.control_usage_counts,
             )
 
             calls_before, toks_before = self.llm.ledger.snapshot()
@@ -582,6 +652,10 @@ class GvhCampaign:
                 )
                 self.records.append(rec)
                 self.recent_tags.append(rec.tag)
+                if rec.executed:
+                    for ck, cv in rec.controls.items():
+                        if ck in self.control_usage_counts and int(cv) != 0:
+                            self.control_usage_counts[ck] += 1
                 round_new_points += rec.new_points
                 self.evolver.observe_record(rec)
                 self.history_brief.append(
@@ -620,6 +694,12 @@ class GvhCampaign:
             else:
                 self.zero_gain_streak += 1
 
+            # Track per-bit focus attempts so stubborn uncovered bits rotate out
+            for fp in frontier.focus_points:
+                b = fp.bit_index
+                if not ((self.union_bitmap[b // 8] >> (b % 8)) & 1):
+                    self.bit_attempt_counts[b] = self.bit_attempt_counts.get(b, 0) + 1
+
             # Post-round self-evolution check (only if uncovered points remain)
             if self.covered_points < self.slicer.total_points:
                 post_frontier = self.slicer.build_frontier(
@@ -627,6 +707,8 @@ class GvhCampaign:
                     round_index=round_idx,
                     recent_zero_gain_streak=self.zero_gain_streak,
                     recent_tags=self.recent_tags,
+                    bit_attempt_counts=self.bit_attempt_counts,
+                    control_usage_counts=self.control_usage_counts,
                 )
                 try:
                     evo_calls_before = self.llm.ledger.calls
@@ -684,6 +766,8 @@ class GvhCampaign:
             self.union_bitmap,
             round_index=rounds_completed,
             recent_zero_gain_streak=self.zero_gain_streak,
+            bit_attempt_counts=self.bit_attempt_counts,
+            control_usage_counts=self.control_usage_counts,
         )
         return {
             "rounds_completed": rounds_completed,
@@ -692,6 +776,9 @@ class GvhCampaign:
             "total_points": self.slicer.total_points,
             "covered_points": self.covered_points,
             "coverage_percent": final_frontier.coverage_percent,
+            "rtl_excerpt_enabled": bool(self.slicer.rtl_source_dirs),
+            "control_usage_counts": dict(self.control_usage_counts),
+            "unused_controls": list(final_frontier.unused_controls),
             "zero_gain_stimuli": zero_gain_stim,
             "zero_gain_rate": round(zero_gain_stim / total_stim, 4) if total_stim else 0.0,
             "dut_timeouts": timeouts,
@@ -718,6 +805,59 @@ class GvhCampaign:
                 if g.uncovered > 0
             ],
         }
+
+
+def refresh_seed_system_prompt(source: str, *, fresh_seed: str = SEED_HARNESS_SOURCE) -> str:
+    """Reset inherited ``SYSTEM_PROMPT`` and ``llm_propose_asm`` to the latest generic h_0 ABI.
+
+    Preserves all evolved zero-LLM generator functions and ``propose_stimuli`` from
+    the warm-start harness while clearing stale conservative prompt rules (such as
+    black-box 'read-only CSR' self-restrictions).
+    """
+    try:
+        old_tree = ast.parse(source)
+        fresh_tree = ast.parse(fresh_seed)
+    except SyntaxError:
+        return source
+
+    fresh_lines = fresh_seed.replace("\r\n", "\n").splitlines()
+    fresh_sys: str | None = None
+    fresh_llm_fn: str | None = None
+    for stmt in fresh_tree.body:
+        if isinstance(stmt, ast.Assign) and any(
+            isinstance(t, ast.Name) and t.id == "SYSTEM_PROMPT" for t in stmt.targets
+        ):
+            fresh_sys = "\n".join(fresh_lines[stmt.lineno - 1 : stmt.end_lineno])
+        elif isinstance(stmt, ast.FunctionDef) and stmt.name == "llm_propose_asm":
+            fresh_llm_fn = "\n".join(fresh_lines[stmt.lineno - 1 : stmt.end_lineno])
+
+    if fresh_sys is None and fresh_llm_fn is None:
+        return source
+
+    old_lines = source.replace("\r\n", "\n").splitlines()
+    replacements: dict[int, tuple[int, str]] = {}
+    for stmt in old_tree.body:
+        if fresh_sys is not None and isinstance(stmt, ast.Assign) and any(
+            isinstance(t, ast.Name) and t.id == "SYSTEM_PROMPT" for t in stmt.targets
+        ):
+            replacements[stmt.lineno] = (int(stmt.end_lineno or stmt.lineno), fresh_sys)
+        elif fresh_llm_fn is not None and isinstance(stmt, ast.FunctionDef) and stmt.name == "llm_propose_asm":
+            replacements[stmt.lineno] = (int(stmt.end_lineno or stmt.lineno), fresh_llm_fn)
+
+    if not replacements:
+        return source
+
+    out: list[str] = []
+    ln = 1
+    while ln <= len(old_lines):
+        if ln in replacements:
+            end_ln, rep = replacements[ln]
+            out.append(rep)
+            ln = end_ln + 1
+            continue
+        out.append(old_lines[ln - 1])
+        ln += 1
+    return "\n".join(out).rstrip() + "\n"
 
 
 def default_data_dir() -> Path:
@@ -750,6 +890,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Dir containing pcov_source_regions.json (default: local ./data/)",
     )
     parser.add_argument("--rtl-dir", type=Path, action="append", default=[], help="Optional Ibex SV source dir(s)")
+    parser.add_argument(
+        "--seed-harness",
+        type=Path,
+        default=None,
+        help="Optional evolved stimulus_harness.py file for warm-start continuation across campaigns",
+    )
     parser.add_argument("--gcc", default="riscv-none-elf-gcc", help="Path to riscv-none-elf-gcc")
     parser.add_argument("--objcopy", default="riscv-none-elf-objcopy", help="Path to riscv-none-elf-objcopy")
     parser.add_argument("--march", default=DEFAULT_MARCH, help=f"GCC -march (default: {DEFAULT_MARCH})")
@@ -789,6 +935,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         stimuli_per_round=args.stimuli_per_round,
         epsilon_bare_probe=args.epsilon_probe,
     )
+    initial_source = SEED_HARNESS_SOURCE
+    if args.seed_harness is not None:
+        raw_seed = Path(args.seed_harness).read_text(encoding="utf-8")
+        initial_source = refresh_seed_system_prompt(raw_seed)
+
     with vek_host.Vek280Runner(transport, timeout_s=args.timeout, bitmap_map=bmap) as runner:
         campaign = GvhCampaign(
             out_dir=args.out_dir,
@@ -798,7 +949,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             llm=llm_client,
             config=cfg,
             control_validator=_validate_ctrl,
+            initial_harness_source=initial_source,
         )
+        if args.seed_harness is not None and campaign.harness.version == 0:
+            campaign.harness.version = 1
         summary = campaign.run()
         print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0

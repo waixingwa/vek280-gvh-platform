@@ -21,7 +21,18 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BASE_JTAG_REPO="${VEK280_NATIVE_JTAG_DIR:-${SCRIPT_DIR}/../vek280-native-jtag}"
 DATA_DIR="${VEK280_PCOV_DATA_DIR:-${SCRIPT_DIR}/data}"
+RTL_DIR="${RTL_DIR:-${DATA_DIR}/rtl}"
 OUT_DIR="${OUT_DIR:-${SCRIPT_DIR}/out/vek280-gvh-run-$(date +%Y%m%d-%H%M%S)}"
+
+RTL_ARGS=()
+if [ -d "${RTL_DIR}" ]; then
+  RTL_ARGS+=(--rtl-dir "${RTL_DIR}")
+fi
+
+SEED_ARGS=()
+if [ -n "${SEED_HARNESS:-}" ] && [ -f "${SEED_HARNESS}" ]; then
+  SEED_ARGS+=(--seed-harness "${SEED_HARNESS}")
+fi
 
 "${PYTHON_BIN}" -m gvh \
   --out-dir "${OUT_DIR}" \
@@ -33,5 +44,7 @@ OUT_DIR="${OUT_DIR:-${SCRIPT_DIR}/out/vek280-gvh-run-$(date +%Y%m%d-%H%M%S)}"
   --base-jtag-repo "${BASE_JTAG_REPO}" \
   --bitmap-map "${DATA_DIR}/pcov_bitmap_map.json" \
   --pcov-build-dir "${DATA_DIR}" \
+  "${RTL_ARGS[@]}" \
+  "${SEED_ARGS[@]}" \
   --gcc "${RISCV_GCC:-/opt/xpack-riscv-none-elf-gcc-15.2.0-1/bin/riscv-none-elf-gcc}" \
   --objcopy "${RISCV_OBJCOPY:-/opt/xpack-riscv-none-elf-gcc-15.2.0-1/bin/riscv-none-elf-objcopy}"
