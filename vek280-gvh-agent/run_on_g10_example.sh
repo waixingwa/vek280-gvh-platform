@@ -12,6 +12,7 @@ set -euo pipefail
 export GVH_MODEL="${GVH_MODEL:-deepseek-v4.1-flash}"
 export GVH_EVOLVER_MODEL="${GVH_EVOLVER_MODEL:-deepseek-v4.1}"
 export GVH_REASONING_EFFORT="${GVH_REASONING_EFFORT:-high}"
+export GVH_PROMPT_CACHE_KEY="${GVH_PROMPT_CACHE_KEY:-vek280-gvh-cache}"
 export LD_LIBRARY_PATH="${HOME}/my_libs:${LD_LIBRARY_PATH:-}"
 
 PYTHON_BIN="${PYTHON_BIN:-${HOME}/.local/bin/python3.15}"
