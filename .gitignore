@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Secrets & local environment
+.env
+.env.*
+*.pem
+*.key
+*id_ed25519*
+*id_rsa*
+
+# Runtime outputs & Vivado build artifacts
+out/
+vek280-gvh-agent/out/
+vek280-native-jtag/hw/build/
+*.log
+*.jou
+*.str
+*.pid
+*.bak
+*.bak.*
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/

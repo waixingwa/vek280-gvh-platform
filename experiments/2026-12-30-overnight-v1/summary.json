@@ -1,0 +1,86 @@
+{
+  "rounds_completed": 50,
+  "total_stimuli": 118,
+  "oracle_passed": 70,
+  "total_points": 1168,
+  "covered_points": 598,
+  "coverage_percent": 51.2,
+  "zero_gain_stimuli": 90,
+  "zero_gain_rate": 0.7627,
+  "dut_timeouts": 40,
+  "compile_errors": 6,
+  "hardware_errors": 0,
+  "api_errors": 0,
+  "aborted": false,
+  "abort_reason": "",
+  "zero_llm_stimuli": 92,
+  "zero_llm_points_gained": 569,
+  "harness_final_version": 18,
+  "harness_final_loc": 794,
+  "evolutions_attempted": 40,
+  "evolutions_accepted": 18,
+  "evolutions_rolled_back": 19,
+  "code_melting_accepts": 11,
+  "llm_usage": {
+    "calls": 66,
+    "prompt_tokens": 584847,
+    "completion_tokens": 401605,
+    "total_tokens": 986452,
+    "total_elapsed_s": 2707.16,
+    "calls_by_role": {
+      "stimulus": 26,
+      "evolver": 40
+    }
+  },
+  "wall_time_s": 2730.304,
+  "top_remaining_gaps": [
+    {
+      "module": "ibex_cs_registers",
+      "covered": 48,
+      "total": 257,
+      "uncovered": 209
+    },
+    {
+      "module": "ibex_decoder",
+      "covered": 175,
+      "total": 335,
+      "uncovered": 160
+    },
+    {
+      "module": "ibex_alu",
+      "covered": 140,
+      "total": 221,
+      "uncovered": 81
+    },
+    {
+      "module": "ibex_controller",
+      "covered": 30,
+      "total": 86,
+      "uncovered": 56
+    },
+    {
+      "module": "ibex_load_store_unit",
+      "covered": 43,
+      "total": 68,
+      "uncovered": 25
+    },
+    {
+      "module": "ibex_compressed_decoder",
+      "covered": 20,
+      "total": 38,
+      "uncovered": 18
+    },
+    {
+      "module": "ibex_id_stage",
+      "covered": 36,
+      "total": 43,
+      "uncovered": 7
+    },
+    {
+      "module": "ibex_if_stage",
+      "covered": 11,
+      "total": 17,
+      "uncovered": 6
+    }
+  ]
+}

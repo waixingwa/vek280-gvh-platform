@@ -1,0 +1,1425 @@
+{
+  "points": 1168,
+  "entries": [
+    {
+      "offset": 0,
+      "point_count": 2,
+      "module_name": "ibex_if_stage",
+      "instance_path": "if_stage_i",
+      "signal_path": "/if_stage_i/pcov_control_path_counter_proc2_r0_ff",
+      "counter_index": 141
+    },
+    {
+      "offset": 2,
+      "point_count": 2,
+      "module_name": "ibex_if_stage",
+      "instance_path": "if_stage_i",
+      "signal_path": "/if_stage_i/pcov_control_path_counter_proc3_r0_ff",
+      "counter_index": 142
+    },
+    {
+      "offset": 4,
+      "point_count": 2,
+      "module_name": "ibex_if_stage",
+      "instance_path": "if_stage_i",
+      "signal_path": "/if_stage_i/pcov_control_path_counter_proc0_r1_comb",
+      "counter_index": 138
+    },
+    {
+      "offset": 6,
+      "point_count": 4,
+      "module_name": "ibex_if_stage",
+      "instance_path": "if_stage_i",
+      "signal_path": "/if_stage_i/pcov_control_path_counter_proc0_r2_comb",
+      "counter_index": 139
+    },
+    {
+      "offset": 10,
+      "point_count": 7,
+      "module_name": "ibex_if_stage",
+      "instance_path": "if_stage_i",
+      "signal_path": "/if_stage_i/pcov_control_path_counter_proc1_r0_comb",
+      "counter_index": 140
+    },
+    {
+      "offset": 17,
+      "point_count": 2,
+      "module_name": "ibex_prefetch_buffer",
+      "instance_path": "if_stage_i/gen_prefetch_buffer_prefetch_buffer_i",
+      "signal_path": "/if_stage_i/gen_prefetch_buffer.prefetch_buffer_i/pcov_control_path_counter_proc0_r0_ff",
+      "counter_index": 135
+    },
+    {
+      "offset": 19,
+      "point_count": 2,
+      "module_name": "ibex_prefetch_buffer",
+      "instance_path": "if_stage_i/gen_prefetch_buffer_prefetch_buffer_i",
+      "signal_path": "/if_stage_i/gen_prefetch_buffer.prefetch_buffer_i/pcov_control_path_counter_proc1_r0_ff",
+      "counter_index": 136
+    },
+    {
+      "offset": 21,
+      "point_count": 2,
+      "module_name": "ibex_prefetch_buffer",
+      "instance_path": "if_stage_i/gen_prefetch_buffer_prefetch_buffer_i",
+      "signal_path": "/if_stage_i/gen_prefetch_buffer.prefetch_buffer_i/pcov_control_path_counter_proc2_r0_ff",
+      "counter_index": 137
+    },
+    {
+      "offset": 23,
+      "point_count": 2,
+      "module_name": "ibex_fetch_fifo",
+      "instance_path": "if_stage_i/gen_prefetch_buffer_prefetch_buffer_i/fifo_i",
+      "signal_path": "/if_stage_i/gen_prefetch_buffer.prefetch_buffer_i/fifo_i/pcov_control_path_counter_proc1_r0_ff",
+      "counter_index": 130
+    },
+    {
+      "offset": 25,
+      "point_count": 2,
+      "module_name": "ibex_fetch_fifo",
+      "instance_path": "if_stage_i/gen_prefetch_buffer_prefetch_buffer_i/fifo_i",
+      "signal_path": "/if_stage_i/gen_prefetch_buffer.prefetch_buffer_i/fifo_i/pcov_control_path_counter_proc2_r0_ff",
+      "counter_index": 131
+    },
+    {
+      "offset": 27,
+      "point_count": 2,
+      "module_name": "ibex_fetch_fifo",
+      "instance_path": "if_stage_i/gen_prefetch_buffer_prefetch_buffer_i/fifo_i",
+      "signal_path": "/if_stage_i/gen_prefetch_buffer.prefetch_buffer_i/fifo_i/pcov_control_path_counter_proc3_r1_ff",
+      "counter_index": 132
+    },
+    {
+      "offset": 29,
+      "point_count": 2,
+      "module_name": "ibex_fetch_fifo",
+      "instance_path": "if_stage_i/gen_prefetch_buffer_prefetch_buffer_i/fifo_i",
+      "signal_path": "/if_stage_i/gen_prefetch_buffer.prefetch_buffer_i/fifo_i/pcov_control_path_counter_proc3_r2_ff",
+      "counter_index": 133
+    },
+    {
+      "offset": 31,
+      "point_count": 2,
+      "module_name": "ibex_fetch_fifo",
+      "instance_path": "if_stage_i/gen_prefetch_buffer_prefetch_buffer_i/fifo_i",
+      "signal_path": "/if_stage_i/gen_prefetch_buffer.prefetch_buffer_i/fifo_i/pcov_control_path_counter_proc3_r3_ff",
+      "counter_index": 134
+    },
+    {
+      "offset": 33,
+      "point_count": 3,
+      "module_name": "ibex_fetch_fifo",
+      "instance_path": "if_stage_i/gen_prefetch_buffer_prefetch_buffer_i/fifo_i",
+      "signal_path": "/if_stage_i/gen_prefetch_buffer.prefetch_buffer_i/fifo_i/pcov_control_path_counter_proc0_r0_comb",
+      "counter_index": 129
+    },
+    {
+      "offset": 36,
+      "point_count": 34,
+      "module_name": "ibex_compressed_decoder",
+      "instance_path": "if_stage_i/compressed_decoder_i",
+      "signal_path": "/if_stage_i/compressed_decoder_i/pcov_control_path_counter_proc0_r0_comb",
+      "counter_index": 126
+    },
+    {
+      "offset": 70,
+      "point_count": 2,
+      "module_name": "ibex_compressed_decoder",
+      "instance_path": "if_stage_i/compressed_decoder_i",
+      "signal_path": "/if_stage_i/compressed_decoder_i/pcov_control_path_counter_proc0_r1_comb",
+      "counter_index": 127
+    },
+    {
+      "offset": 72,
+      "point_count": 2,
+      "module_name": "ibex_compressed_decoder",
+      "instance_path": "if_stage_i/compressed_decoder_i",
+      "signal_path": "/if_stage_i/compressed_decoder_i/pcov_control_path_counter_proc0_r2_comb",
+      "counter_index": 128
+    },
+    {
+      "offset": 74,
+      "point_count": 2,
+      "module_name": "ibex_id_stage",
+      "instance_path": "id_stage_i",
+      "signal_path": "/id_stage_i/pcov_control_path_counter_proc2_r0_ff",
+      "counter_index": 116
+    },
+    {
+      "offset": 76,
+      "point_count": 2,
+      "module_name": "ibex_id_stage",
+      "instance_path": "id_stage_i",
+      "signal_path": "/id_stage_i/pcov_control_path_counter_proc2_r1_ff",
+      "counter_index": 117
+    },
+    {
+      "offset": 78,
+      "point_count": 2,
+      "module_name": "ibex_id_stage",
+      "instance_path": "id_stage_i",
+      "signal_path": "/id_stage_i/pcov_control_path_counter_proc2_r2_ff",
+      "counter_index": 118
+    },
+    {
+      "offset": 80,
+      "point_count": 2,
+      "module_name": "ibex_id_stage",
+      "instance_path": "id_stage_i",
+      "signal_path": "/id_stage_i/pcov_control_path_counter_proc4_r0_ff",
+      "counter_index": 120
+    },
+    {
+      "offset": 82,
+      "point_count": 2,
+      "module_name": "ibex_id_stage",
+      "instance_path": "id_stage_i",
+      "signal_path": "/id_stage_i/pcov_control_path_counter_proc5_r0_ff",
+      "counter_index": 121
+    },
+    {
+      "offset": 84,
+      "point_count": 3,
+      "module_name": "ibex_id_stage",
+      "instance_path": "id_stage_i",
+      "signal_path": "/id_stage_i/pcov_control_path_counter_proc6_r0_ff",
+      "counter_index": 122
+    },
+    {
+      "offset": 87,
+      "point_count": 4,
+      "module_name": "ibex_id_stage",
+      "instance_path": "id_stage_i",
+      "signal_path": "/id_stage_i/pcov_control_path_counter_proc0_r0_comb",
+      "counter_index": 114
+    },
+    {
+      "offset": 91,
+      "point_count": 8,
+      "module_name": "ibex_id_stage",
+      "instance_path": "id_stage_i",
+      "signal_path": "/id_stage_i/pcov_control_path_counter_proc1_r0_comb",
+      "counter_index": 115
+    },
+    {
+      "offset": 99,
+      "point_count": 2,
+      "module_name": "ibex_id_stage",
+      "instance_path": "id_stage_i",
+      "signal_path": "/id_stage_i/pcov_control_path_counter_proc3_r0_comb",
+      "counter_index": 119
+    },
+    {
+      "offset": 101,
+      "point_count": 12,
+      "module_name": "ibex_id_stage",
+      "instance_path": "id_stage_i",
+      "signal_path": "/id_stage_i/pcov_control_path_counter_proc7_r0_comb",
+      "counter_index": 123
+    },
+    {
+      "offset": 113,
+      "point_count": 2,
+      "module_name": "ibex_id_stage",
+      "instance_path": "id_stage_i",
+      "signal_path": "/id_stage_i/pcov_control_path_counter_proc7_r1_comb",
+      "counter_index": 124
+    },
+    {
+      "offset": 115,
+      "point_count": 2,
+      "module_name": "ibex_id_stage",
+      "instance_path": "id_stage_i",
+      "signal_path": "/id_stage_i/pcov_control_path_counter_proc7_r2_comb",
+      "counter_index": 125
+    },
+    {
+      "offset": 117,
+      "point_count": 2,
+      "module_name": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "signal_path": "/id_stage_i/decoder_i/pcov_control_path_counter_proc0_r0_ff",
+      "counter_index": 93
+    },
+    {
+      "offset": 119,
+      "point_count": 2,
+      "module_name": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "signal_path": "/id_stage_i/decoder_i/pcov_control_path_counter_proc1_r0_comb",
+      "counter_index": 94
+    },
+    {
+      "offset": 121,
+      "point_count": 119,
+      "module_name": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "signal_path": "/id_stage_i/decoder_i/pcov_control_path_counter_proc2_r1_comb",
+      "counter_index": 97
+    },
+    {
+      "offset": 240,
+      "point_count": 2,
+      "module_name": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "signal_path": "/id_stage_i/decoder_i/pcov_control_path_counter_proc2_r2_comb",
+      "counter_index": 98
+    },
+    {
+      "offset": 242,
+      "point_count": 2,
+      "module_name": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "signal_path": "/id_stage_i/decoder_i/pcov_control_path_counter_proc2_r3_comb",
+      "counter_index": 99
+    },
+    {
+      "offset": 244,
+      "point_count": 2,
+      "module_name": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "signal_path": "/id_stage_i/decoder_i/pcov_control_path_counter_proc2_r4_comb",
+      "counter_index": 100
+    },
+    {
+      "offset": 246,
+      "point_count": 2,
+      "module_name": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "signal_path": "/id_stage_i/decoder_i/pcov_control_path_counter_proc2_r5_comb",
+      "counter_index": 101
+    },
+    {
+      "offset": 248,
+      "point_count": 2,
+      "module_name": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "signal_path": "/id_stage_i/decoder_i/pcov_control_path_counter_proc2_r6_comb",
+      "counter_index": 102
+    },
+    {
+      "offset": 250,
+      "point_count": 4,
+      "module_name": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "signal_path": "/id_stage_i/decoder_i/pcov_control_path_counter_proc2_r7_comb",
+      "counter_index": 103
+    },
+    {
+      "offset": 254,
+      "point_count": 6,
+      "module_name": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "signal_path": "/id_stage_i/decoder_i/pcov_control_path_counter_proc2_r8_comb",
+      "counter_index": 104
+    },
+    {
+      "offset": 260,
+      "point_count": 2,
+      "module_name": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "signal_path": "/id_stage_i/decoder_i/pcov_control_path_counter_proc2_r9_comb",
+      "counter_index": 105
+    },
+    {
+      "offset": 262,
+      "point_count": 2,
+      "module_name": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "signal_path": "/id_stage_i/decoder_i/pcov_control_path_counter_proc2_r10_comb",
+      "counter_index": 95
+    },
+    {
+      "offset": 264,
+      "point_count": 4,
+      "module_name": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "signal_path": "/id_stage_i/decoder_i/pcov_control_path_counter_proc2_r11_comb",
+      "counter_index": 96
+    },
+    {
+      "offset": 268,
+      "point_count": 164,
+      "module_name": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "signal_path": "/id_stage_i/decoder_i/pcov_control_path_counter_proc3_r0_comb",
+      "counter_index": 106
+    },
+    {
+      "offset": 432,
+      "point_count": 2,
+      "module_name": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "signal_path": "/id_stage_i/decoder_i/pcov_control_path_counter_proc3_r1_comb",
+      "counter_index": 107
+    },
+    {
+      "offset": 434,
+      "point_count": 2,
+      "module_name": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "signal_path": "/id_stage_i/decoder_i/pcov_control_path_counter_proc3_r2_comb",
+      "counter_index": 108
+    },
+    {
+      "offset": 436,
+      "point_count": 2,
+      "module_name": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "signal_path": "/id_stage_i/decoder_i/pcov_control_path_counter_proc3_r3_comb",
+      "counter_index": 109
+    },
+    {
+      "offset": 438,
+      "point_count": 2,
+      "module_name": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "signal_path": "/id_stage_i/decoder_i/pcov_control_path_counter_proc3_r4_comb",
+      "counter_index": 110
+    },
+    {
+      "offset": 440,
+      "point_count": 7,
+      "module_name": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "signal_path": "/id_stage_i/decoder_i/pcov_control_path_counter_proc3_r5_comb",
+      "counter_index": 111
+    },
+    {
+      "offset": 447,
+      "point_count": 2,
+      "module_name": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "signal_path": "/id_stage_i/decoder_i/pcov_control_path_counter_proc3_r6_comb",
+      "counter_index": 112
+    },
+    {
+      "offset": 449,
+      "point_count": 3,
+      "module_name": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "signal_path": "/id_stage_i/decoder_i/pcov_control_path_counter_proc3_r7_comb",
+      "counter_index": 113
+    },
+    {
+      "offset": 452,
+      "point_count": 2,
+      "module_name": "ibex_controller",
+      "instance_path": "id_stage_i/controller_i",
+      "signal_path": "/id_stage_i/controller_i/pcov_control_path_counter_proc2_r0_ff",
+      "counter_index": 77
+    },
+    {
+      "offset": 454,
+      "point_count": 2,
+      "module_name": "ibex_controller",
+      "instance_path": "id_stage_i/controller_i",
+      "signal_path": "/id_stage_i/controller_i/pcov_control_path_counter_proc4_r0_ff",
+      "counter_index": 92
+    },
+    {
+      "offset": 456,
+      "point_count": 7,
+      "module_name": "ibex_controller",
+      "instance_path": "id_stage_i/controller_i",
+      "signal_path": "/id_stage_i/controller_i/pcov_control_path_counter_proc0_r0_comb",
+      "counter_index": 75
+    },
+    {
+      "offset": 463,
+      "point_count": 16,
+      "module_name": "ibex_controller",
+      "instance_path": "id_stage_i/controller_i",
+      "signal_path": "/id_stage_i/controller_i/pcov_control_path_counter_proc1_r0_comb",
+      "counter_index": 76
+    },
+    {
+      "offset": 479,
+      "point_count": 19,
+      "module_name": "ibex_controller",
+      "instance_path": "id_stage_i/controller_i",
+      "signal_path": "/id_stage_i/controller_i/pcov_control_path_counter_proc3_r1_comb",
+      "counter_index": 83
+    },
+    {
+      "offset": 498,
+      "point_count": 2,
+      "module_name": "ibex_controller",
+      "instance_path": "id_stage_i/controller_i",
+      "signal_path": "/id_stage_i/controller_i/pcov_control_path_counter_proc3_r2_comb",
+      "counter_index": 84
+    },
+    {
+      "offset": 500,
+      "point_count": 2,
+      "module_name": "ibex_controller",
+      "instance_path": "id_stage_i/controller_i",
+      "signal_path": "/id_stage_i/controller_i/pcov_control_path_counter_proc3_r3_comb",
+      "counter_index": 85
+    },
+    {
+      "offset": 502,
+      "point_count": 2,
+      "module_name": "ibex_controller",
+      "instance_path": "id_stage_i/controller_i",
+      "signal_path": "/id_stage_i/controller_i/pcov_control_path_counter_proc3_r4_comb",
+      "counter_index": 86
+    },
+    {
+      "offset": 504,
+      "point_count": 2,
+      "module_name": "ibex_controller",
+      "instance_path": "id_stage_i/controller_i",
+      "signal_path": "/id_stage_i/controller_i/pcov_control_path_counter_proc3_r5_comb",
+      "counter_index": 87
+    },
+    {
+      "offset": 506,
+      "point_count": 3,
+      "module_name": "ibex_controller",
+      "instance_path": "id_stage_i/controller_i",
+      "signal_path": "/id_stage_i/controller_i/pcov_control_path_counter_proc3_r6_comb",
+      "counter_index": 88
+    },
+    {
+      "offset": 509,
+      "point_count": 2,
+      "module_name": "ibex_controller",
+      "instance_path": "id_stage_i/controller_i",
+      "signal_path": "/id_stage_i/controller_i/pcov_control_path_counter_proc3_r7_comb",
+      "counter_index": 89
+    },
+    {
+      "offset": 511,
+      "point_count": 3,
+      "module_name": "ibex_controller",
+      "instance_path": "id_stage_i/controller_i",
+      "signal_path": "/id_stage_i/controller_i/pcov_control_path_counter_proc3_r8_comb",
+      "counter_index": 90
+    },
+    {
+      "offset": 514,
+      "point_count": 2,
+      "module_name": "ibex_controller",
+      "instance_path": "id_stage_i/controller_i",
+      "signal_path": "/id_stage_i/controller_i/pcov_control_path_counter_proc3_r9_comb",
+      "counter_index": 91
+    },
+    {
+      "offset": 516,
+      "point_count": 4,
+      "module_name": "ibex_controller",
+      "instance_path": "id_stage_i/controller_i",
+      "signal_path": "/id_stage_i/controller_i/pcov_control_path_counter_proc3_r10_comb",
+      "counter_index": 78
+    },
+    {
+      "offset": 520,
+      "point_count": 6,
+      "module_name": "ibex_controller",
+      "instance_path": "id_stage_i/controller_i",
+      "signal_path": "/id_stage_i/controller_i/pcov_control_path_counter_proc3_r11_comb",
+      "counter_index": 79
+    },
+    {
+      "offset": 526,
+      "point_count": 2,
+      "module_name": "ibex_controller",
+      "instance_path": "id_stage_i/controller_i",
+      "signal_path": "/id_stage_i/controller_i/pcov_control_path_counter_proc3_r12_comb",
+      "counter_index": 80
+    },
+    {
+      "offset": 528,
+      "point_count": 2,
+      "module_name": "ibex_controller",
+      "instance_path": "id_stage_i/controller_i",
+      "signal_path": "/id_stage_i/controller_i/pcov_control_path_counter_proc3_r13_comb",
+      "counter_index": 81
+    },
+    {
+      "offset": 530,
+      "point_count": 8,
+      "module_name": "ibex_controller",
+      "instance_path": "id_stage_i/controller_i",
+      "signal_path": "/id_stage_i/controller_i/pcov_control_path_counter_proc3_r14_comb",
+      "counter_index": 82
+    },
+    {
+      "offset": 538,
+      "point_count": 20,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc0_r0_comb",
+      "counter_index": 33
+    },
+    {
+      "offset": 558,
+      "point_count": 5,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc1_r0_comb",
+      "counter_index": 53
+    },
+    {
+      "offset": 563,
+      "point_count": 3,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc2_r0_comb",
+      "counter_index": 61
+    },
+    {
+      "offset": 566,
+      "point_count": 6,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc3_r0_comb",
+      "counter_index": 62
+    },
+    {
+      "offset": 572,
+      "point_count": 2,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc4_r0_comb",
+      "counter_index": 63
+    },
+    {
+      "offset": 574,
+      "point_count": 13,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc5_r0_comb",
+      "counter_index": 64
+    },
+    {
+      "offset": 587,
+      "point_count": 2,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc6_r0_comb",
+      "counter_index": 65
+    },
+    {
+      "offset": 589,
+      "point_count": 8,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc7_r1_comb",
+      "counter_index": 66
+    },
+    {
+      "offset": 597,
+      "point_count": 2,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc7_r2_comb",
+      "counter_index": 67
+    },
+    {
+      "offset": 599,
+      "point_count": 4,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc8_r0_comb",
+      "counter_index": 68
+    },
+    {
+      "offset": 603,
+      "point_count": 5,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc9_r0_comb",
+      "counter_index": 69
+    },
+    {
+      "offset": 608,
+      "point_count": 3,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc10_r0_comb",
+      "counter_index": 34
+    },
+    {
+      "offset": 611,
+      "point_count": 3,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc12_r0_comb",
+      "counter_index": 35
+    },
+    {
+      "offset": 614,
+      "point_count": 3,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc13_r0_comb",
+      "counter_index": 36
+    },
+    {
+      "offset": 617,
+      "point_count": 4,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc14_r0_comb",
+      "counter_index": 37
+    },
+    {
+      "offset": 621,
+      "point_count": 2,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc15_r1_comb",
+      "counter_index": 38
+    },
+    {
+      "offset": 623,
+      "point_count": 2,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc15_r2_comb",
+      "counter_index": 39
+    },
+    {
+      "offset": 625,
+      "point_count": 2,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc15_r3_comb",
+      "counter_index": 40
+    },
+    {
+      "offset": 627,
+      "point_count": 2,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc15_r4_comb",
+      "counter_index": 41
+    },
+    {
+      "offset": 629,
+      "point_count": 2,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc15_r5_comb",
+      "counter_index": 42
+    },
+    {
+      "offset": 631,
+      "point_count": 2,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc16_r1_comb",
+      "counter_index": 43
+    },
+    {
+      "offset": 633,
+      "point_count": 2,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc16_r2_comb",
+      "counter_index": 44
+    },
+    {
+      "offset": 635,
+      "point_count": 2,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc16_r3_comb",
+      "counter_index": 45
+    },
+    {
+      "offset": 637,
+      "point_count": 2,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc16_r4_comb",
+      "counter_index": 46
+    },
+    {
+      "offset": 639,
+      "point_count": 2,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc16_r5_comb",
+      "counter_index": 47
+    },
+    {
+      "offset": 641,
+      "point_count": 2,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc16_r6_comb",
+      "counter_index": 48
+    },
+    {
+      "offset": 643,
+      "point_count": 2,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc16_r7_comb",
+      "counter_index": 49
+    },
+    {
+      "offset": 645,
+      "point_count": 4,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc17_r0_comb",
+      "counter_index": 50
+    },
+    {
+      "offset": 649,
+      "point_count": 3,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc18_r0_comb",
+      "counter_index": 51
+    },
+    {
+      "offset": 652,
+      "point_count": 2,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc19_r0_comb",
+      "counter_index": 52
+    },
+    {
+      "offset": 654,
+      "point_count": 3,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc20_r0_comb",
+      "counter_index": 54
+    },
+    {
+      "offset": 657,
+      "point_count": 27,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc23_r0_comb",
+      "counter_index": 55
+    },
+    {
+      "offset": 684,
+      "point_count": 2,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc23_r1_comb",
+      "counter_index": 56
+    },
+    {
+      "offset": 686,
+      "point_count": 2,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc23_r2_comb",
+      "counter_index": 57
+    },
+    {
+      "offset": 688,
+      "point_count": 3,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc23_r3_comb",
+      "counter_index": 58
+    },
+    {
+      "offset": 691,
+      "point_count": 2,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc23_r4_comb",
+      "counter_index": 59
+    },
+    {
+      "offset": 693,
+      "point_count": 66,
+      "module_name": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "signal_path": "/ex_block_i/alu_i/pcov_control_path_counter_proc24_r0_comb",
+      "counter_index": 60
+    },
+    {
+      "offset": 759,
+      "point_count": 3,
+      "module_name": "ibex_multdiv_fast",
+      "instance_path": "ex_block_i/gen_multdiv_fast_multdiv_i",
+      "signal_path": "/ex_block_i/gen_multdiv_fast.multdiv_i/pcov_control_path_counter_proc0_r0_ff",
+      "counter_index": 70
+    },
+    {
+      "offset": 762,
+      "point_count": 3,
+      "module_name": "ibex_multdiv_fast",
+      "instance_path": "ex_block_i/gen_multdiv_fast_multdiv_i",
+      "signal_path": "/ex_block_i/gen_multdiv_fast.multdiv_i/pcov_control_path_counter_proc2_r0_ff",
+      "counter_index": 72
+    },
+    {
+      "offset": 765,
+      "point_count": 6,
+      "module_name": "ibex_multdiv_fast",
+      "instance_path": "ex_block_i/gen_multdiv_fast_multdiv_i",
+      "signal_path": "/ex_block_i/gen_multdiv_fast.multdiv_i/pcov_control_path_counter_proc1_r0_comb",
+      "counter_index": 71
+    },
+    {
+      "offset": 771,
+      "point_count": 2,
+      "module_name": "ibex_multdiv_fast",
+      "instance_path": "ex_block_i/gen_multdiv_fast_multdiv_i",
+      "signal_path": "/ex_block_i/gen_multdiv_fast.multdiv_i/pcov_control_path_counter_proc3_r0_comb",
+      "counter_index": 73
+    },
+    {
+      "offset": 773,
+      "point_count": 11,
+      "module_name": "ibex_multdiv_fast",
+      "instance_path": "ex_block_i/gen_multdiv_fast_multdiv_i",
+      "signal_path": "/ex_block_i/gen_multdiv_fast.multdiv_i/pcov_control_path_counter_proc4_r0_comb",
+      "counter_index": 74
+    },
+    {
+      "offset": 784,
+      "point_count": 3,
+      "module_name": "ibex_load_store_unit",
+      "instance_path": "load_store_unit_i",
+      "signal_path": "/load_store_unit_i/pcov_control_path_counter_proc2_r0_ff",
+      "counter_index": 146
+    },
+    {
+      "offset": 787,
+      "point_count": 3,
+      "module_name": "ibex_load_store_unit",
+      "instance_path": "load_store_unit_i",
+      "signal_path": "/load_store_unit_i/pcov_control_path_counter_proc3_r0_ff",
+      "counter_index": 147
+    },
+    {
+      "offset": 790,
+      "point_count": 3,
+      "module_name": "ibex_load_store_unit",
+      "instance_path": "load_store_unit_i",
+      "signal_path": "/load_store_unit_i/pcov_control_path_counter_proc4_r0_ff",
+      "counter_index": 148
+    },
+    {
+      "offset": 793,
+      "point_count": 2,
+      "module_name": "ibex_load_store_unit",
+      "instance_path": "load_store_unit_i",
+      "signal_path": "/load_store_unit_i/pcov_control_path_counter_proc10_r0_ff",
+      "counter_index": 144
+    },
+    {
+      "offset": 795,
+      "point_count": 17,
+      "module_name": "ibex_load_store_unit",
+      "instance_path": "load_store_unit_i",
+      "signal_path": "/load_store_unit_i/pcov_control_path_counter_proc0_r0_comb",
+      "counter_index": 143
+    },
+    {
+      "offset": 812,
+      "point_count": 4,
+      "module_name": "ibex_load_store_unit",
+      "instance_path": "load_store_unit_i",
+      "signal_path": "/load_store_unit_i/pcov_control_path_counter_proc1_r0_comb",
+      "counter_index": 145
+    },
+    {
+      "offset": 816,
+      "point_count": 4,
+      "module_name": "ibex_load_store_unit",
+      "instance_path": "load_store_unit_i",
+      "signal_path": "/load_store_unit_i/pcov_control_path_counter_proc5_r0_comb",
+      "counter_index": 149
+    },
+    {
+      "offset": 820,
+      "point_count": 8,
+      "module_name": "ibex_load_store_unit",
+      "instance_path": "load_store_unit_i",
+      "signal_path": "/load_store_unit_i/pcov_control_path_counter_proc6_r0_comb",
+      "counter_index": 150
+    },
+    {
+      "offset": 828,
+      "point_count": 8,
+      "module_name": "ibex_load_store_unit",
+      "instance_path": "load_store_unit_i",
+      "signal_path": "/load_store_unit_i/pcov_control_path_counter_proc7_r0_comb",
+      "counter_index": 151
+    },
+    {
+      "offset": 836,
+      "point_count": 3,
+      "module_name": "ibex_load_store_unit",
+      "instance_path": "load_store_unit_i",
+      "signal_path": "/load_store_unit_i/pcov_control_path_counter_proc8_r0_comb",
+      "counter_index": 152
+    },
+    {
+      "offset": 839,
+      "point_count": 13,
+      "module_name": "ibex_load_store_unit",
+      "instance_path": "load_store_unit_i",
+      "signal_path": "/load_store_unit_i/pcov_control_path_counter_proc9_r0_comb",
+      "counter_index": 153
+    },
+    {
+      "offset": 852,
+      "point_count": 2,
+      "module_name": "ibex_cs_registers",
+      "instance_path": "cs_registers_i",
+      "signal_path": "/cs_registers_i/pcov_control_path_counter_proc2_r0_ff",
+      "counter_index": 14
+    },
+    {
+      "offset": 854,
+      "point_count": 2,
+      "module_name": "ibex_cs_registers",
+      "instance_path": "cs_registers_i",
+      "signal_path": "/cs_registers_i/pcov_control_path_counter_proc6_r0_ff",
+      "counter_index": 17
+    },
+    {
+      "offset": 856,
+      "point_count": 148,
+      "module_name": "ibex_cs_registers",
+      "instance_path": "cs_registers_i",
+      "signal_path": "/cs_registers_i/pcov_control_path_counter_proc0_r1_comb",
+      "counter_index": 6
+    },
+    {
+      "offset": 1004,
+      "point_count": 3,
+      "module_name": "ibex_cs_registers",
+      "instance_path": "cs_registers_i",
+      "signal_path": "/cs_registers_i/pcov_control_path_counter_proc0_r2_comb",
+      "counter_index": 7
+    },
+    {
+      "offset": 1007,
+      "point_count": 79,
+      "module_name": "ibex_cs_registers",
+      "instance_path": "cs_registers_i",
+      "signal_path": "/cs_registers_i/pcov_control_path_counter_proc1_r1_comb",
+      "counter_index": 8
+    },
+    {
+      "offset": 1086,
+      "point_count": 4,
+      "module_name": "ibex_cs_registers",
+      "instance_path": "cs_registers_i",
+      "signal_path": "/cs_registers_i/pcov_control_path_counter_proc1_r2_comb",
+      "counter_index": 9
+    },
+    {
+      "offset": 1090,
+      "point_count": 4,
+      "module_name": "ibex_cs_registers",
+      "instance_path": "cs_registers_i",
+      "signal_path": "/cs_registers_i/pcov_control_path_counter_proc1_r3_comb",
+      "counter_index": 10
+    },
+    {
+      "offset": 1094,
+      "point_count": 5,
+      "module_name": "ibex_cs_registers",
+      "instance_path": "cs_registers_i",
+      "signal_path": "/cs_registers_i/pcov_control_path_counter_proc1_r4_comb",
+      "counter_index": 11
+    },
+    {
+      "offset": 1099,
+      "point_count": 2,
+      "module_name": "ibex_cs_registers",
+      "instance_path": "cs_registers_i",
+      "signal_path": "/cs_registers_i/pcov_control_path_counter_proc1_r5_comb",
+      "counter_index": 12
+    },
+    {
+      "offset": 1101,
+      "point_count": 2,
+      "module_name": "ibex_cs_registers",
+      "instance_path": "cs_registers_i",
+      "signal_path": "/cs_registers_i/pcov_control_path_counter_proc1_r6_comb",
+      "counter_index": 13
+    },
+    {
+      "offset": 1103,
+      "point_count": 4,
+      "module_name": "ibex_cs_registers",
+      "instance_path": "cs_registers_i",
+      "signal_path": "/cs_registers_i/pcov_control_path_counter_proc3_r0_comb",
+      "counter_index": 15
+    },
+    {
+      "offset": 1107,
+      "point_count": 2,
+      "module_name": "ibex_cs_registers",
+      "instance_path": "cs_registers_i",
+      "signal_path": "/cs_registers_i/pcov_control_path_counter_proc4_r0_comb",
+      "counter_index": 16
+    },
+    {
+      "offset": 1109,
+      "point_count": 3,
+      "module_name": "ibex_csr",
+      "instance_path": "cs_registers_i/u_mstatus_csr",
+      "signal_path": "/cs_registers_i/u_mstatus_csr/pcov_control_path_counter_proc0_r0_ff",
+      "counter_index": 30
+    },
+    {
+      "offset": 1112,
+      "point_count": 3,
+      "module_name": "ibex_csr_0",
+      "instance_path": "cs_registers_i/u_mepc_csr",
+      "signal_path": "/cs_registers_i/u_mepc_csr/pcov_control_path_counter_proc0_r0_ff",
+      "counter_index": 24
+    },
+    {
+      "offset": 1115,
+      "point_count": 3,
+      "module_name": "ibex_csr_1",
+      "instance_path": "cs_registers_i/u_mie_csr",
+      "signal_path": "/cs_registers_i/u_mie_csr/pcov_control_path_counter_proc0_r0_ff",
+      "counter_index": 25
+    },
+    {
+      "offset": 1118,
+      "point_count": 3,
+      "module_name": "ibex_csr_0",
+      "instance_path": "cs_registers_i/u_mscratch_csr",
+      "signal_path": "/cs_registers_i/u_mscratch_csr/pcov_control_path_counter_proc0_r0_ff",
+      "counter_index": 26
+    },
+    {
+      "offset": 1121,
+      "point_count": 3,
+      "module_name": "ibex_csr_2",
+      "instance_path": "cs_registers_i/u_mcause_csr",
+      "signal_path": "/cs_registers_i/u_mcause_csr/pcov_control_path_counter_proc0_r0_ff",
+      "counter_index": 23
+    },
+    {
+      "offset": 1124,
+      "point_count": 3,
+      "module_name": "ibex_csr_0",
+      "instance_path": "cs_registers_i/u_mtval_csr",
+      "signal_path": "/cs_registers_i/u_mtval_csr/pcov_control_path_counter_proc0_r0_ff",
+      "counter_index": 31
+    },
+    {
+      "offset": 1127,
+      "point_count": 3,
+      "module_name": "ibex_csr_3",
+      "instance_path": "cs_registers_i/u_mtvec_csr",
+      "signal_path": "/cs_registers_i/u_mtvec_csr/pcov_control_path_counter_proc0_r0_ff",
+      "counter_index": 32
+    },
+    {
+      "offset": 1130,
+      "point_count": 3,
+      "module_name": "ibex_csr_4",
+      "instance_path": "cs_registers_i/u_dcsr_csr",
+      "signal_path": "/cs_registers_i/u_dcsr_csr/pcov_control_path_counter_proc0_r0_ff",
+      "counter_index": 19
+    },
+    {
+      "offset": 1133,
+      "point_count": 3,
+      "module_name": "ibex_csr_0",
+      "instance_path": "cs_registers_i/u_depc_csr",
+      "signal_path": "/cs_registers_i/u_depc_csr/pcov_control_path_counter_proc0_r0_ff",
+      "counter_index": 20
+    },
+    {
+      "offset": 1136,
+      "point_count": 3,
+      "module_name": "ibex_csr_0",
+      "instance_path": "cs_registers_i/u_dscratch0_csr",
+      "signal_path": "/cs_registers_i/u_dscratch0_csr/pcov_control_path_counter_proc0_r0_ff",
+      "counter_index": 21
+    },
+    {
+      "offset": 1139,
+      "point_count": 3,
+      "module_name": "ibex_csr_0",
+      "instance_path": "cs_registers_i/u_dscratch1_csr",
+      "signal_path": "/cs_registers_i/u_dscratch1_csr/pcov_control_path_counter_proc0_r0_ff",
+      "counter_index": 22
+    },
+    {
+      "offset": 1142,
+      "point_count": 3,
+      "module_name": "ibex_csr_5",
+      "instance_path": "cs_registers_i/u_mstack_csr",
+      "signal_path": "/cs_registers_i/u_mstack_csr/pcov_control_path_counter_proc0_r0_ff",
+      "counter_index": 28
+    },
+    {
+      "offset": 1145,
+      "point_count": 3,
+      "module_name": "ibex_csr_0",
+      "instance_path": "cs_registers_i/u_mstack_epc_csr",
+      "signal_path": "/cs_registers_i/u_mstack_epc_csr/pcov_control_path_counter_proc0_r0_ff",
+      "counter_index": 29
+    },
+    {
+      "offset": 1148,
+      "point_count": 3,
+      "module_name": "ibex_csr_2",
+      "instance_path": "cs_registers_i/u_mstack_cause_csr",
+      "signal_path": "/cs_registers_i/u_mstack_cause_csr/pcov_control_path_counter_proc0_r0_ff",
+      "counter_index": 27
+    },
+    {
+      "offset": 1151,
+      "point_count": 2,
+      "module_name": "ibex_counter",
+      "instance_path": "cs_registers_i/mcycle_counter_i",
+      "signal_path": "/cs_registers_i/mcycle_counter_i/pcov_control_path_counter_proc1_r0_ff",
+      "counter_index": 2
+    },
+    {
+      "offset": 1153,
+      "point_count": 2,
+      "module_name": "ibex_counter",
+      "instance_path": "cs_registers_i/mcycle_counter_i",
+      "signal_path": "/cs_registers_i/mcycle_counter_i/pcov_control_path_counter_proc0_r1_comb",
+      "counter_index": 0
+    },
+    {
+      "offset": 1155,
+      "point_count": 3,
+      "module_name": "ibex_counter",
+      "instance_path": "cs_registers_i/mcycle_counter_i",
+      "signal_path": "/cs_registers_i/mcycle_counter_i/pcov_control_path_counter_proc0_r2_comb",
+      "counter_index": 1
+    },
+    {
+      "offset": 1158,
+      "point_count": 2,
+      "module_name": "ibex_counter_6",
+      "instance_path": "cs_registers_i/minstret_counter_i",
+      "signal_path": "/cs_registers_i/minstret_counter_i/pcov_control_path_counter_proc1_r0_ff",
+      "counter_index": 5
+    },
+    {
+      "offset": 1160,
+      "point_count": 2,
+      "module_name": "ibex_counter_6",
+      "instance_path": "cs_registers_i/minstret_counter_i",
+      "signal_path": "/cs_registers_i/minstret_counter_i/pcov_control_path_counter_proc0_r1_comb",
+      "counter_index": 3
+    },
+    {
+      "offset": 1162,
+      "point_count": 3,
+      "module_name": "ibex_counter_6",
+      "instance_path": "cs_registers_i/minstret_counter_i",
+      "signal_path": "/cs_registers_i/minstret_counter_i/pcov_control_path_counter_proc0_r2_comb",
+      "counter_index": 4
+    },
+    {
+      "offset": 1165,
+      "point_count": 3,
+      "module_name": "ibex_csr_7",
+      "instance_path": "cs_registers_i/u_cpuctrlsts_part_csr",
+      "signal_path": "/cs_registers_i/u_cpuctrlsts_part_csr/pcov_control_path_counter_proc0_r0_ff",
+      "counter_index": 18
+    }
+  ],
+  "modules": [
+    {
+      "module": "ibex_fetch_fifo",
+      "instance_path": "if_stage_i/gen_prefetch_buffer_prefetch_buffer_i/fifo_i",
+      "base": 23,
+      "points": 13
+    },
+    {
+      "module": "ibex_prefetch_buffer",
+      "instance_path": "if_stage_i/gen_prefetch_buffer_prefetch_buffer_i",
+      "base": 17,
+      "points": 19
+    },
+    {
+      "module": "ibex_compressed_decoder",
+      "instance_path": "if_stage_i/compressed_decoder_i",
+      "base": 36,
+      "points": 38
+    },
+    {
+      "module": "ibex_if_stage",
+      "instance_path": "if_stage_i",
+      "base": 0,
+      "points": 74
+    },
+    {
+      "module": "ibex_decoder",
+      "instance_path": "id_stage_i/decoder_i",
+      "base": 117,
+      "points": 335
+    },
+    {
+      "module": "ibex_controller",
+      "instance_path": "id_stage_i/controller_i",
+      "base": 452,
+      "points": 86
+    },
+    {
+      "module": "ibex_id_stage",
+      "instance_path": "id_stage_i",
+      "base": 74,
+      "points": 464
+    },
+    {
+      "module": "ibex_alu",
+      "instance_path": "ex_block_i/alu_i",
+      "base": 538,
+      "points": 221
+    },
+    {
+      "module": "ibex_multdiv_fast",
+      "instance_path": "ex_block_i/gen_multdiv_fast_multdiv_i",
+      "base": 759,
+      "points": 25
+    },
+    {
+      "module": "ibex_ex_block",
+      "instance_path": "ex_block_i",
+      "base": 538,
+      "points": 246
+    },
+    {
+      "module": "ibex_load_store_unit",
+      "instance_path": "load_store_unit_i",
+      "base": 784,
+      "points": 68
+    },
+    {
+      "module": "ibex_wb_stage",
+      "instance_path": "wb_stage_i",
+      "base": 852,
+      "points": 0
+    },
+    {
+      "module": "ibex_csr",
+      "instance_path": "cs_registers_i/u_mstatus_csr",
+      "base": 1109,
+      "points": 3
+    },
+    {
+      "module": "ibex_csr_0",
+      "instance_path": "cs_registers_i/u_mepc_csr",
+      "base": 1112,
+      "points": 3
+    },
+    {
+      "module": "ibex_csr_1",
+      "instance_path": "cs_registers_i/u_mie_csr",
+      "base": 1115,
+      "points": 3
+    },
+    {
+      "module": "ibex_csr_0",
+      "instance_path": "cs_registers_i/u_mscratch_csr",
+      "base": 1118,
+      "points": 3
+    },
+    {
+      "module": "ibex_csr_2",
+      "instance_path": "cs_registers_i/u_mcause_csr",
+      "base": 1121,
+      "points": 3
+    },
+    {
+      "module": "ibex_csr_0",
+      "instance_path": "cs_registers_i/u_mtval_csr",
+      "base": 1124,
+      "points": 3
+    },
+    {
+      "module": "ibex_csr_3",
+      "instance_path": "cs_registers_i/u_mtvec_csr",
+      "base": 1127,
+      "points": 3
+    },
+    {
+      "module": "ibex_csr_4",
+      "instance_path": "cs_registers_i/u_dcsr_csr",
+      "base": 1130,
+      "points": 3
+    },
+    {
+      "module": "ibex_csr_0",
+      "instance_path": "cs_registers_i/u_depc_csr",
+      "base": 1133,
+      "points": 3
+    },
+    {
+      "module": "ibex_csr_0",
+      "instance_path": "cs_registers_i/u_dscratch0_csr",
+      "base": 1136,
+      "points": 3
+    },
+    {
+      "module": "ibex_csr_0",
+      "instance_path": "cs_registers_i/u_dscratch1_csr",
+      "base": 1139,
+      "points": 3
+    },
+    {
+      "module": "ibex_csr_5",
+      "instance_path": "cs_registers_i/u_mstack_csr",
+      "base": 1142,
+      "points": 3
+    },
+    {
+      "module": "ibex_csr_0",
+      "instance_path": "cs_registers_i/u_mstack_epc_csr",
+      "base": 1145,
+      "points": 3
+    },
+    {
+      "module": "ibex_csr_2",
+      "instance_path": "cs_registers_i/u_mstack_cause_csr",
+      "base": 1148,
+      "points": 3
+    },
+    {
+      "module": "ibex_counter",
+      "instance_path": "cs_registers_i/mcycle_counter_i",
+      "base": 1151,
+      "points": 7
+    },
+    {
+      "module": "ibex_counter_6",
+      "instance_path": "cs_registers_i/minstret_counter_i",
+      "base": 1158,
+      "points": 7
+    },
+    {
+      "module": "ibex_csr_7",
+      "instance_path": "cs_registers_i/u_cpuctrlsts_part_csr",
+      "base": 1165,
+      "points": 3
+    },
+    {
+      "module": "ibex_cs_registers",
+      "instance_path": "cs_registers_i",
+      "base": 852,
+      "points": 316
+    },
+    {
+      "module": "ibex_core",
+      "instance_path": "",
+      "base": 0,
+      "points": 1168
+    }
+  ]
+}
