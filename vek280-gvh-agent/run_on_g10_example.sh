@@ -19,7 +19,6 @@ if ! command -v "${PYTHON_BIN}" >/dev/null 2>&1; then
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BASE_JTAG_REPO="${VEK280_NATIVE_JTAG_DIR:-${SCRIPT_DIR}/../vek280-native-jtag}"
 DATA_DIR="${VEK280_PCOV_DATA_DIR:-${SCRIPT_DIR}/data}"
 RTL_DIR="${RTL_DIR:-${DATA_DIR}/rtl}"
 OUT_DIR="${OUT_DIR:-${SCRIPT_DIR}/out/vek280-gvh-run-$(date +%Y%m%d-%H%M%S)}"
@@ -41,7 +40,6 @@ fi
   --epsilon-probe "${EPSILON_PROBE:-0.1}" \
   --transport "${TRANSPORT:-jtag}" \
   --xsdb "${XSDB_BIN:-/tools/Xilinx/Vitis/2024.2/bin/xsdb}" \
-  --base-jtag-repo "${BASE_JTAG_REPO}" \
   --bitmap-map "${DATA_DIR}/pcov_bitmap_map.json" \
   --pcov-build-dir "${DATA_DIR}" \
   "${RTL_ARGS[@]}" \

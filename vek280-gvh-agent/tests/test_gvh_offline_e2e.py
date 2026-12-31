@@ -43,7 +43,7 @@ from gvh.types import EvalRecord, OracleVerdict, Stimulus
 from tests.sim_target import SimulatedIbexTarget
 
 
-BASE_JTAG_REPO = AGENT_ROOT.parent / "vek280-native-jtag"
+BASE_JTAG_REPO = AGENT_ROOT
 LOCAL_PCOV_DATA_DIR = AGENT_ROOT / "data"
 BITMAP_MAP_PATH = LOCAL_PCOV_DATA_DIR / "pcov_bitmap_map.json"
 

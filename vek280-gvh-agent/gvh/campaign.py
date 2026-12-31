@@ -48,6 +48,8 @@ def _resolve_base_jtag_repo(explicit: str | Path | None = None) -> Path | None:
     if env_dir:
         candidates.append(Path(env_dir))
     here = Path(__file__).resolve()
+    # Prefer bundled ./host/ inside vek280-gvh-agent, with sibling fallback
+    candidates.append(here.parents[1])
     candidates.append(here.parents[2] / "vek280-native-jtag")
     for cand in candidates:
         if (cand / "host" / "vek280_runner.py").is_file():
