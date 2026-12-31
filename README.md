@@ -65,11 +65,6 @@
 - **执行归因与安全审计**：通过 `sys.setprofile` 记录每个激励经过的函数调用链，限制演化改动范围；AST 审计禁止危险导入、动态执行和模块级可变全局状态。
 - **防死锁与真机裁决**：失败窗口具备 TTL 与连续修复次数上限，避免卡死在单一故障上；Gate 2 采用真实样本回放完整走通解析与编译流程；Gate 3 在静态打分持平时自动在板卡上短跑新生成器，以真实新增覆盖点决定是否采纳，未通过则原子回滚。
 
-### 5. 模型思考强度与前缀缓存支持（`gvh/llm_client.py`）
-- 零外部依赖的 OpenAI-compatible HTTP 客户端，端点、模型与密钥全部通过环境变量注入，支持 SSE 流式输出和指数退避重试。
-- **默认思考强度 `high`**：对 DeepSeek 系列模型默认将 `reasoning_effort` 设为 **`high`**（可通过 `GVH_REASONING_EFFORT` 覆盖），同时放宽输出长度上限（演化器默认 `16384` tokens，激励生成默认 `12288` tokens），确保复杂源码分析与代码补丁不被截断。
-- **前缀缓存友好顺序与命中统计**：提示词将固定不变的规则约束、低频变化的 `stimulus_harness.py` 源码严格前置，每轮动态变化的覆盖率前沿和执行历史放在末尾；客户端自动解析 `prompt_tokens_details.cached_tokens` / `prompt_cache_hit_tokens`，在运行账本中统计累计 `cached_tokens` 与 `cache_hit_rate`，并支持通过 `GVH_PROMPT_CACHE_KEY` 透传缓存路由键。
-
 ---
 
 ## VEK280 实卡实验结果（单次 50 轮，统一分母 1168）
