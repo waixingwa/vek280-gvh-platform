@@ -31,6 +31,8 @@ vek280-gvh-platform/
 | **Run 3** | RTL excerpts + control feedback + warm start (`h_15`) | 679 / 1168 (58.13%) | 44.9 min | 0 / 0 | [`2026-12-31-run3-whitebox/`](experiments/2026-12-31-run3-whitebox/) |
 | **Run 4** | Grouped RTL excerpts + function-level patch + warm start (`h_003`) | **813 / 1168 (69.61%)** | **29.5 min** | **0 / 0** | [`2026-12-31-run4-whitebox-813pts/`](experiments/2026-12-31-run4-whitebox-813pts/) |
 
+> **Reasoning effort**: Runs 1–4 above were measured with `reasoning_effort="off"`; the default for DeepSeek is now set to **`high`** (`GVH_REASONING_EFFORT=high`).
+
 ---
 
 ## Quick Start
@@ -49,6 +51,7 @@ export GVH_API_BASE_URL="https://<your-openai-compatible-endpoint>/v1"
 export GVH_API_KEY="<your-api-key>"
 export GVH_MODEL="deepseek-v4.1-flash-1214"
 export GVH_EVOLVER_MODEL="deepseek-v4.1-flash-1214"
+export GVH_REASONING_EFFORT="high"
 
 cd vek280-gvh-agent
 ROUNDS=50 STIMULI_PER_ROUND=4 bash run_on_g10_example.sh

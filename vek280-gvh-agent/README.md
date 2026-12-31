@@ -22,6 +22,7 @@ export GVH_API_BASE_URL="https://<your-endpoint>/v1"
 export GVH_API_KEY="<your-api-key>"
 export GVH_MODEL="deepseek-v4.1-flash-1214"
 export GVH_EVOLVER_MODEL="deepseek-v4.1-flash-1214"
+export GVH_REASONING_EFFORT="high"   # DeepSeek 思考强度默认为 high（高）
 ```
 
 ## 离线测试

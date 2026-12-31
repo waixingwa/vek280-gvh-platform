@@ -244,13 +244,13 @@ class OpenAICompatibleClient:
         }
         effective_max_tokens = max_tokens
         if effective_max_tokens is None:
-            effective_max_tokens = 10240 if role == "evolver" else 6144
+            effective_max_tokens = 16384 if role == "evolver" else 12288
         payload["max_tokens"] = int(effective_max_tokens)
         eff = self.config.reasoning_effort
         if not eff:
             mlow = chosen_model.lower()
             if "deepseek" in mlow:
-                eff = "off"
+                eff = "high"
             elif "glm" in mlow:
                 eff = "low"
         if eff:
