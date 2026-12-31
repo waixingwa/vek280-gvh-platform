@@ -26,6 +26,7 @@ class LLMConfig:
     model: str = "deepseek-v4.1-flash"
     evolver_model: str = ""
     reasoning_effort: str = ""
+    prompt_cache_key: str = ""
     timeout_s: float = 180.0
     max_retries: int = 2
     temperature: float = 0.2
@@ -44,6 +45,7 @@ class LLMConfig:
         model = os.environ.get("GVH_MODEL", "deepseek-v4.1-flash").strip()
         evolver_model = os.environ.get("GVH_EVOLVER_MODEL", "").strip()
         reasoning_effort = os.environ.get("GVH_REASONING_EFFORT", "").strip()
+        prompt_cache_key = os.environ.get("GVH_PROMPT_CACHE_KEY", "").strip()
         timeout_s = float(os.environ.get("GVH_API_TIMEOUT_S", "180"))
         max_retries = int(os.environ.get("GVH_API_MAX_RETRIES", "2"))
         temperature = float(os.environ.get("GVH_TEMPERATURE", "0.2"))
@@ -55,6 +57,7 @@ class LLMConfig:
             model=model,
             evolver_model=evolver_model,
             reasoning_effort=reasoning_effort,
+            prompt_cache_key=prompt_cache_key,
             timeout_s=timeout_s,
             max_retries=max_retries,
             temperature=temperature,
@@ -69,6 +72,7 @@ class LLMResponse:
     content: str
     model: str
     prompt_tokens: int = 0
+    cached_tokens: int = 0
     completion_tokens: int = 0
     total_tokens: int = 0
     elapsed_s: float = 0.0
@@ -77,10 +81,11 @@ class LLMResponse:
 
 @dataclass
 class UsageLedger:
-    """Tracks cumulative LLM call counts, tokens, and wall-clock time."""
+    """Tracks cumulative LLM call counts, tokens, cache hits, and wall-clock time."""
 
     calls: int = 0
     prompt_tokens: int = 0
+    cached_tokens: int = 0
     completion_tokens: int = 0
     total_tokens: int = 0
     total_elapsed_s: float = 0.0
@@ -89,6 +94,7 @@ class UsageLedger:
     def record(self, resp: LLMResponse, *, role: str = "stimulus") -> None:
         self.calls += 1
         self.prompt_tokens += int(resp.prompt_tokens)
+        self.cached_tokens += int(resp.cached_tokens)
         self.completion_tokens += int(resp.completion_tokens)
         self.total_tokens += int(resp.total_tokens)
         self.total_elapsed_s += float(resp.elapsed_s)
@@ -98,9 +104,12 @@ class UsageLedger:
         return self.calls, self.total_tokens
 
     def to_dict(self) -> dict[str, Any]:
+        rate = round(self.cached_tokens / self.prompt_tokens, 4) if self.prompt_tokens else 0.0
         return {
             "calls": self.calls,
             "prompt_tokens": self.prompt_tokens,
+            "cached_tokens": self.cached_tokens,
+            "cache_hit_rate": rate,
             "completion_tokens": self.completion_tokens,
             "total_tokens": self.total_tokens,
             "total_elapsed_s": round(self.total_elapsed_s, 3),
@@ -140,6 +149,18 @@ def _chat_completions_url(base_url: str) -> str:
 def _is_loopback_url(url: str) -> bool:
     host = (urllib.parse.urlparse(url).hostname or "").lower()
     return host in {"127.0.0.1", "localhost", "::1"}
+
+
+def _extract_cached_tokens(usage: Mapping[str, Any]) -> int:
+    """Extract cached prompt tokens across OpenAI and DeepSeek usage schemas."""
+    if not isinstance(usage, Mapping):
+        return 0
+    details = usage.get("prompt_tokens_details")
+    if isinstance(details, Mapping) and details.get("cached_tokens") is not None:
+        return int(details.get("cached_tokens") or 0)
+    if usage.get("prompt_cache_hit_tokens") is not None:
+        return int(usage.get("prompt_cache_hit_tokens") or 0)
+    return 0
 
 
 def _parse_sse_stream(resp: Any, chosen_model: str, elapsed_fn: Callable[[], float]) -> LLMResponse:
@@ -187,12 +208,14 @@ def _parse_sse_stream(resp: Any, chosen_model: str, elapsed_fn: Callable[[], flo
         msg = choices[0].get("message") or {}
         usage = parsed.get("usage") or {}
         prompt_tok = int(usage.get("prompt_tokens") or 0)
+        cached_tok = _extract_cached_tokens(usage)
         comp_tok = int(usage.get("completion_tokens") or 0)
         total_tok = int(usage.get("total_tokens") or (prompt_tok + comp_tok))
         return LLMResponse(
             content=str(msg.get("content") or ""),
             model=str(parsed.get("model") or chosen_model),
             prompt_tokens=prompt_tok,
+            cached_tokens=cached_tok,
             completion_tokens=comp_tok,
             total_tokens=total_tok,
             elapsed_s=elapsed_fn(),
@@ -202,12 +225,14 @@ def _parse_sse_stream(resp: Any, chosen_model: str, elapsed_fn: Callable[[], flo
     if not content:
         raise LLMClientError("empty content in SSE stream response")
     prompt_tok = int(usage.get("prompt_tokens") or 0)
+    cached_tok = _extract_cached_tokens(usage)
     comp_tok = int(usage.get("completion_tokens") or 0)
     total_tok = int(usage.get("total_tokens") or (prompt_tok + comp_tok))
     return LLMResponse(
         content=content,
         model=resp_model,
         prompt_tokens=prompt_tok,
+        cached_tokens=cached_tok,
         completion_tokens=comp_tok,
         total_tokens=total_tok,
         elapsed_s=elapsed_fn(),
@@ -255,6 +280,8 @@ class OpenAICompatibleClient:
                 eff = "low"
         if eff:
             payload["reasoning_effort"] = eff
+        if self.config.prompt_cache_key:
+            payload["prompt_cache_key"] = f"{self.config.prompt_cache_key}:{role}"
         if self.config.stream:
             payload["stream"] = True
             payload["stream_options"] = {"include_usage": True}
@@ -307,12 +334,14 @@ class OpenAICompatibleClient:
                             prompt_tok = int(usage.get("prompt_tokens") or 0)
                             comp_tok = int(usage.get("completion_tokens") or 0)
                             total_tok = int(usage.get("total_tokens") or (prompt_tok + comp_tok))
+                            cached_tok = _extract_cached_tokens(usage)
                             out = LLMResponse(
                                 content=content,
                                 model=str(parsed.get("model") or chosen_model),
                                 prompt_tokens=prompt_tok,
                                 completion_tokens=comp_tok,
                                 total_tokens=total_tok,
+                                cached_tokens=cached_tok,
                                 elapsed_s=elapsed,
                                 raw=parsed,
                             )

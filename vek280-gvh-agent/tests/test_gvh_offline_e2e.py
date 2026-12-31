@@ -1539,6 +1539,117 @@ def gen_tiebreak_probe() -> list[Stimulus]:
         # Evolved propose_stimuli from old source must be preserved verbatim
         self.assertIn("sweeps = gen_irq_fast_sweep(history, budget)", refreshed)
 
+    def test_prompt_prefix_order_puts_static_sections_before_dynamic_payload(self) -> None:
+        slicer = RtlSlicer(BITMAP_MAP_PATH)
+        frontier = slicer.build_frontier(bytes((slicer.total_points + 7) // 8), round_index=3)
+
+        # 1. Stimulus prompt: static `constraints` must precede dynamic `frontier` / `recent_outcomes`
+        captured_user_texts: list[str] = []
+
+        def fake_chat(messages: Sequence[Mapping[str, str]], role: str) -> str:
+            captured_user_texts.append(messages[-1]["content"])
+            return '{"tag":"ok","controls":{},"asm":"OBS_MAGIC\\nnop\\n"}'
+
+        ns: dict[str, Any] = {}
+        exec(compile(SEED_HARNESS_SOURCE, "<seed>", "exec"), ns)
+        llm = MockLLMClient(fake_chat)
+        ns["llm_propose_asm"](frontier, [{"tag": "prev", "new_points": 1}], llm)
+        self.assertEqual(len(captured_user_texts), 1)
+        user_json = captured_user_texts[0]
+        self.assertLess(user_json.index('"constraints"'), user_json.index('"frontier"'))
+        self.assertLess(user_json.index('"constraints"'), user_json.index('"recent_outcomes"'))
+
+        # 2. Evolver prompt: stable harness source code must precede dynamic diagnostic package
+        with tempfile.TemporaryDirectory() as tmp:
+            lh = LivingHarness(Path(tmp) / "harness")
+            evolver = HarnessEvolver(lh, llm, lambda *a, **k: CandidateEvalMetrics(0.0, 0, 0, 0, 0, 0))
+            prompt = evolver._build_diagnostic_prompt(
+                "zero_gain_stall(3)",
+                frontier,
+                [],
+                {"propose_stimuli", "llm_propose_asm"},
+            )
+            self.assertLess(prompt.index("## Current `stimulus_harness.py`"), prompt.index("## Evolution Diagnostic Package"))
+
+    def test_llm_client_extracts_cached_tokens_and_prompt_cache_key(self) -> None:
+        from unittest.mock import patch
+        from gvh.llm_client import LLMConfig, OpenAICompatibleClient, _extract_cached_tokens
+
+        self.assertEqual(_extract_cached_tokens({"prompt_tokens_details": {"cached_tokens": 1280}}), 1280)
+        self.assertEqual(_extract_cached_tokens({"prompt_cache_hit_tokens": 960}), 960)
+        self.assertEqual(_extract_cached_tokens({}), 0)
+
+        captured_payloads: list[dict[str, Any]] = []
+
+        class _FakeResp:
+            def __init__(self, body: bytes, content_type: str) -> None:
+                self._body = body
+                self.headers = {"Content-Type": content_type}
+
+            def __enter__(self) -> "_FakeResp":
+                return self
+
+            def __exit__(self, *args: Any) -> bool:
+                return False
+
+            def read(self) -> bytes:
+                return self._body
+
+            def __iter__(self) -> Any:
+                return iter(self._body.splitlines(keepends=True))
+
+        def fake_urlopen(req: Any, timeout: float = 10.0) -> _FakeResp:
+            del timeout
+            payload = json.loads(req.data.decode("utf-8"))
+            captured_payloads.append(payload)
+            if payload.get("stream"):
+                sse = (
+                    'data: {"choices":[{"delta":{"content":"hi"}}]}\n\n'
+                    'data: {"choices":[],"usage":{"prompt_tokens":2000,"completion_tokens":10,'
+                    '"total_tokens":2010,"prompt_tokens_details":{"cached_tokens":1500}}}\n\n'
+                    "data: [DONE]\n\n"
+                ).encode("utf-8")
+                return _FakeResp(sse, "text/event-stream")
+            body = json.dumps(
+                {
+                    "model": "deepseek-v4.1-flash-1214",
+                    "choices": [{"message": {"content": "ok"}}],
+                    "usage": {
+                        "prompt_tokens": 1000,
+                        "completion_tokens": 20,
+                        "total_tokens": 1020,
+                        "prompt_cache_hit_tokens": 500,
+                    },
+                }
+            ).encode("utf-8")
+            return _FakeResp(body, "application/json")
+
+        cfg_stream = LLMConfig(
+            base_url="https://example.invalid/v1",
+            api_key="test-key",
+            model="deepseek-v4.1-flash-1214",
+            stream=True,
+            prompt_cache_key="vek280-test",
+        )
+        client = OpenAICompatibleClient(cfg_stream)
+        with patch("urllib.request.urlopen", side_effect=fake_urlopen):
+            r1 = client.chat([{"role": "user", "content": "hello"}], role="stimulus")
+            client.config = LLMConfig(
+                base_url="https://example.invalid/v1",
+                api_key="test-key",
+                model="deepseek-v4.1-flash-1214",
+                stream=False,
+                prompt_cache_key="vek280-test",
+            )
+            r2 = client.chat([{"role": "user", "content": "hello"}], role="evolver")
+
+        self.assertEqual(r1.cached_tokens, 1500)
+        self.assertEqual(r2.cached_tokens, 500)
+        self.assertEqual(client.ledger.cached_tokens, 2000)
+        self.assertAlmostEqual(client.ledger.to_dict()["cache_hit_rate"], round(2000 / 3000, 4), places=6)
+        self.assertEqual(captured_payloads[0]["prompt_cache_key"], "vek280-test:stimulus")
+        self.assertEqual(captured_payloads[1]["prompt_cache_key"], "vek280-test:evolver")
+
 
 if __name__ == "__main__":
     unittest.main()

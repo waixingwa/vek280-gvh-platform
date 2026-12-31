@@ -771,10 +771,12 @@ class HarnessEvolver:
                 + "\n\n\n".join(editable_blocks)
                 + "\n```\n"
             )
+        # Place slowly-changing harness source BEFORE per-round dynamic diagnostics
+        # so LLM prompt KV-cache can reuse the long code prefix across rounds.
         return (
-            "## Evolution Diagnostic Package\n"
-            f"```json\n{json.dumps(payload, ensure_ascii=False, indent=2)}\n```\n\n"
-            + code_section
+            code_section
+            + "\n## Evolution Diagnostic Package\n"
+            f"```json\n{json.dumps(payload, ensure_ascii=False, indent=2)}\n```\n"
         )
 
     def maybe_evolve(

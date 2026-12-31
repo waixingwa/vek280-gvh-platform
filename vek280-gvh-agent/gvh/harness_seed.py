@@ -109,9 +109,9 @@ def llm_propose_asm(frontier: CoverageFrontier, history: list[dict[str, Any]], l
     focus = frontier.focus_points[0] if frontier.focus_points else None
     target_mod = focus.module_name if focus else ""
     target_bits = tuple(p.bit_index for p in frontier.focus_points[:4])
+    # Place 100% static constraints first so LLM KV-cache prefix hits across rounds,
+    # and keep per-round dynamic frontier/history strictly at the tail.
     user_payload = {
-        "frontier": frontier.to_prompt_summary(max_modules=5, max_points=6),
-        "recent_outcomes": history[-5:],
         "constraints": {
             "language": "standard RISC-V assembly (.S) only, NO C",
             "entry_address": "0x200 (_start: already provided by prologue; do NOT emit _start:)",
@@ -120,13 +120,15 @@ def llm_propose_asm(frontier: CoverageFrontier, history: list[dict[str, Any]], l
             "hot_cluster_priority": "Read frontier.hot_clusters FIRST: each cluster is a contiguous slab of uncovered RTL with its enclosing case/if context and point count. Write dense asm that drives execution through the ENTIRE slab (multiple cases/branches per stimulus) instead of chasing isolated points; combine with frontier.focus_points[*].rtl_excerpt and frontier.unused_controls. A generic high-density sweep across a whole cluster is preferred over a single-point test.",
             "csr_policy": "You MAY read/write any legal machine-mode CSR (counters, event configs, status CSRs: mcountinhibit, mcycle, minstret, mhpmcounter*, mhpmevent*, mstatus, misa, mtvec, mepc, mcause, mie, etc.). ALWAYS save the original CSR (to a GPR or SCRATCH_BASE) before writing and restore it afterwards. Any write to mcountinhibit or any counter-inhibit bit MUST be cleared back to 0 before program end so cycle statistics are not corrupted. Do not leave mstatus.MIE enabled at exit.",
             "trap_handler_abi": "Default trap/IRQ handler is pre-installed at 0x100 (auto-skips faulting insn via mepc+=4 and mret). You MAY install a custom handler inside asm using `.balign 256` (256B aligned) and csrw mtvec, handler; handler reads mcause: interrupt -> mret directly; exception -> load faulting insn from mepc, if (insn & 3) != 0b11 then mepc += 2 (compressed 2B fault), else mepc += 4, then mret. This supports compressed-instruction faults, ecall/ebreak/illegal synchronous exceptions and precise IRQ return. BEFORE falling through to TERMINATOR you MUST restore mtvec to 0x100 (li t0, 0x100; csrw mtvec, t0).",
-            "irq_wfi_safety": "If enabling mstatus.MIE or executing wfi, pair it with an already-enabled hardware interrupt in controls guaranteed to arrive within a finite number of cycles; never enable MIE/wfi without such a control, and never leave MIE set on exit.",
+            "irq_wfi_safety": "If enabling mstatus.MIE or executing wfi, also set the matching mie enable bit(s) and pair it with an already-enabled hardware interrupt in controls guaranteed to arrive within a finite number of cycles; never enable MIE/wfi without such a control, and never leave MIE set on exit.",
             "rv32_isa_facts": "Strict RV32 only (NO RV64 *.uw ops like add.uw/slli.uw). For RVC ops (c.lw/c.sw/c.sub/c.and/c.or/c.xor/c.srli/c.srai/c.andi/c.beqz/c.bnez), ONLY use x8..x15 (s0-s1, a0-a5). Use numeric addresses (e.g. 0x7c0) for Ibex-custom CSRs.",
             "allowed_controls": frontier.control_schema_hints,
-            "unused_controls": list(frontier.unused_controls),
             "forbidden_controls": ["debug_req_enable"],
             "control_rules": "Only use keys from allowed_controls (or {}); event_trigger_count must be 0 unless event_trigger_mode == 3. Actively explore unused_controls (with event_cycle >= 20, event_length >= 4) when targeting interrupt/controller/LSU/bus-error RTL branches.",
         },
+        "unused_controls": list(frontier.unused_controls),
+        "frontier": frontier.to_prompt_summary(max_modules=5, max_points=6),
+        "recent_outcomes": history[-5:],
     }
     resp = llm.chat(
         [
